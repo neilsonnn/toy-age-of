@@ -3,8 +3,8 @@
 // current frame + world position and the SpriteList composes them.
 
 import type { AnimalDef, Collider, HerdDef, VillagerStateDef, WorldData } from './types'
-import { Dir, ANIMAL_COUNT, VILLAGER_ANIMAL, DEER } from './types'
-import { clamp, clamp01, moveTowards, perlin, rangeF, rangeI, round, sign } from './util'
+import { Dir, ANIMAL_COUNT, VILLAGER_ANIMAL, DEER, SPECTATE } from './types'
+import { clamp, clamp01, perlin, rangeF, rangeI, round, sign } from './util'
 
 // ----------------------------------------------------------------------------- hooks
 export interface GameHooks {
@@ -185,6 +185,10 @@ export class Animal {
   oy = 0
   oz = 0
   joinedAt = 0
+  /** "no animal" slot: hidden, untargetable, camera frames the whole painting */
+  spectating = false
+  /** first herd action is a move (so a fresh spawn never stands frozen) */
+  forceMove = false
   constructor(public id: number | string, public kind: Kind) {}
   get isBird() { return this.anim.isBird }
 }
@@ -278,13 +282,13 @@ export class Game {
   nextNpcId = 0
   nextCorpseId = 0
   joinedAt = Date.now() + Math.random()
-  cam = { x: 5, z: -5, ortho: 2.6, locked: false, fovMultiple: 1.75, fov: 2.5, travelT: 0, fromX: 0, fromZ: 0, fromO: 0 }
-  /** seconds for the linear camera/FOV snap when travelling to a herd */
+  cam = { x: 5, z: -5, ortho: 2.6, locked: false, fovMultiple: 1.75, fov: 2.5, travelT: 0, fromX: 0, fromZ: 0, fromO: 0, zoomT: 0, zoomFrom: 0 }
+  /** seconds for the linear camera/zoom snap when switching animal or travelling to a herd */
   travelDuration = 0.14
   /** seconds without input before the local animal starts following its herd */
   followDelay = 1
   following = false
-  private idleT = 0
+  private idleT = Infinity // follow the herd from the very first frame
   startRig: [number, number]
   invincibleAll = false
   debug = false
@@ -362,6 +366,8 @@ export class Game {
     this.cam.x = a.x
     this.cam.z = a.z
     this.cam.ortho = a.def.fov * this.cam.fovMultiple
+    this.cam.zoomT = 0
+    a.forceMove = true
     setTimeout(() => this.setInvincible(false), 3000)
   }
 
@@ -389,6 +395,11 @@ export class Game {
       if (d < bd) { bd = d; best = h }
     }
     return best
+  }
+  /** fast, linear zoom to the local animal's field of view */
+  startZoom() {
+    this.cam.zoomT = this.travelDuration
+    this.cam.zoomFrom = this.cam.ortho
   }
   /** fast, linear camera move + zoom toward the local animal (used after travelling to a herd) */
   startCamTravel() {
@@ -444,14 +455,33 @@ export class Game {
       this.spawnSmoke(a, false)
     }
     a.anim.step(0)
+    if (a.kind === Kind.Local) this.startZoom()
     if (a.kind !== Kind.NPC) this.hooks.onAnimalChanged(a)
+  }
+
+  setSpectating(a: Animal, v: boolean) {
+    if (a.spectating === v) return
+    a.spectating = v
+    a.xInput = a.zInput = 0
+    a.xSpeed = a.zSpeed = 0
+    a.aiActive = false
+    this.hooks.onAnimalChanged(a)
   }
 
   /** local player cycles animal; teleport = jump to that animal's herd */
   localChangeAnimal(delta: number, teleport: boolean) {
     const a = this.local
     if (!a.alive) return
-    const next = (a.animal + delta + ANIMAL_COUNT) % ANIMAL_COUNT
+    const slots = ANIMAL_COUNT + 1 // last slot = no animal, watch the painting
+    const cur = a.spectating ? SPECTATE : a.animal
+    const next = (cur + delta + slots) % slots
+    if (next === SPECTATE) {
+      this.spawnSmoke(a, false)
+      this.setSpectating(a, true)
+      this.hooks.send({ t: 'c', a: SPECTATE, tp: 0, x: a.x, z: a.z })
+      return
+    }
+    if (a.spectating) this.setSpectating(a, false)
     this.changeAnimal(a, next, true, teleport)
     this.hooks.send({ t: 'c', a: next, tp: teleport ? 1 : 0, x: a.x, z: a.z })
   }
@@ -535,6 +565,7 @@ export class Game {
 
   // ------------------------------------------------------------------ chat
   addChat(a: Animal, msg: string) {
+    if (a.spectating) { this.hooks.toast(`${a.name || 'Someone'}: ${msg}`); return }
     this.sfxAt(a, a.def.respawnSound, a.def.audioScale)
     if (a.messages.length === 0) a.hideChat = clamp(msg.length * 0.3, 1, 5)
     else if (a.messages.length > 4) this.hideChat(a)
@@ -577,7 +608,7 @@ export class Game {
       const h = a.herd
       const r = rangeF(0, 100)
       const dx = a.x - h.cx, dz = a.z - h.cz
-      if (r > a.def.moveChance && Math.sqrt(dx * dx + dz * dz) < h.def.radius) {
+      if (!a.forceMove && r > a.def.moveChance && Math.sqrt(dx * dx + dz * dz) < h.def.radius) {
         a.aiTimer = a.def.idle
       } else {
         const [x, z] = this.getNewDirection(a)
@@ -587,6 +618,7 @@ export class Game {
         a.zInput = z
         a.aiTimer = rangeF(a.def.moveLength * 1.5, a.def.moveLength * 3)
       }
+      a.forceMove = false
       return
     }
     a.aiTimer -= dt
@@ -731,7 +763,7 @@ export class Game {
   private buildGrid() {
     this.grid.clear()
     for (const a of this.animals) {
-      if (!a.alive || a.anim.isBird) continue
+      if (!a.alive || a.anim.isBird || a.spectating) continue
       const k = Math.floor(a.x) * 4096 + Math.floor(a.z)
       let c = this.grid.get(k)
       if (!c) this.grid.set(k, (c = []))
@@ -750,9 +782,12 @@ export class Game {
   }
 
   private updateAnimal(a: Animal, dt: number) {
+    if (a.spectating) {
+      if (a.kind === Kind.Remote) { a.x = a.tx; a.z = a.tz }
+      return
+    }
     // UpdateInput (local)
     if (a.kind === Kind.Local) {
-      this.minChange -= dt
       // no input for a moment → wander with our herd using the NPC herd logic
       const has = this.input.x !== 0 || this.input.z !== 0
       if (has) this.idleT = 0
@@ -813,7 +848,7 @@ export class Game {
 
   // ------------------------------------------------------------------ villagers
   private validTarget(p: Animal | null): p is Animal {
-    return !!p && !p.removed && p.alive && !p.anim.isBird && p.animal !== VILLAGER_ANIMAL
+    return !!p && !p.removed && p.alive && !p.spectating && !p.anim.isBird && p.animal !== VILLAGER_ANIMAL
   }
   private targetPos(v: Villager): [number, number] {
     if (v.targetIsCorpse) return v.targetCorpse && !v.targetCorpse.dead ? [v.targetCorpse.x, v.targetCorpse.z] : [0, 0]
@@ -1003,7 +1038,7 @@ export class Game {
       ar.shadowOn = false
       if (this.isMaster) {
         for (const a of this.animals) {
-          if (!a.alive || a.anim.isBird || a.removed) continue
+          if (!a.alive || a.anim.isBird || a.removed || a.spectating) continue
           const hit = 0.1 + Math.max(0.2, a.radius + 0.1)
           if (Math.hypot(a.x - ar.x, a.z - ar.z) > hit) continue
           if (a.kind !== Kind.NPC && (a.invincible || (a.kind === Kind.Local && this.invincibleAll))) continue
@@ -1055,13 +1090,14 @@ export class Game {
   }
 
   private sfxAt(a: Animal, name: string | null, vol: number) {
-    if (!name) return
+    if (!name || a.spectating) return
     this.hooks.sfx(name, a.x, a.z, vol, 0.25, true)
   }
 
   // ------------------------------------------------------------------ main update
   update(dt: number) {
     this.time += dt
+    this.minChange -= dt
     if (this.isMaster) for (const h of this.herds) h.update(this.time)
     this.buildGrid()
     for (let i = 0; i < this.animals.length; i++) {
@@ -1100,13 +1136,20 @@ export class Game {
       c.x = c.fromX + (a.x - c.fromX) * k
       c.z = c.fromZ + (a.z - c.fromZ) * k
       c.ortho = c.fromO + (a.def.fov * c.fovMultiple - c.fromO) * k
+      c.zoomT = 0
       return
     }
+    if (a.spectating) return
     const dx = a.x - c.x, dz = a.z - c.z
     const d = Math.hypot(dx, dz)
     const step = d * dt * this.W.camera.moveSpeed
     if (d <= step || d < 1e-6) { c.x = a.x; c.z = a.z } else { c.x += (dx / d) * step; c.z += (dz / d) * step }
-    c.ortho = moveTowards(c.ortho, a.def.fov * c.fovMultiple, this.W.camera.fovMoveSpeed * dt)
+    const target = a.def.fov * c.fovMultiple
+    if (c.zoomT > 0) {
+      // switching animal: fast linear zoom to the new animal's field of view
+      c.zoomT = Math.max(0, c.zoomT - dt)
+      c.ortho = c.zoomFrom + (target - c.zoomFrom) * (1 - c.zoomT / this.travelDuration)
+    } else c.ortho = target
   }
 
   // ------------------------------------------------------------------ networking
@@ -1132,7 +1175,7 @@ export class Game {
 
   infoMsg(): NetMsg {
     const a = this.local
-    return { t: 'i', n: a.name, a: a.animal, x: r3(a.x), z: r3(a.z), al: a.alive ? 1 : 0, inv: a.invincible ? 1 : 0, j: this.joinedAt }
+    return { t: 'i', n: a.name, a: a.spectating ? SPECTATE : a.animal, x: r3(a.x), z: r3(a.z), al: a.alive ? 1 : 0, inv: a.invincible ? 1 : 0, j: this.joinedAt }
   }
 
   syncMsg(): NetMsg {
@@ -1194,10 +1237,12 @@ export class Game {
         a.name = String(m.n || '').slice(0, 24)
         a.joinedAt = num('j')
         a.invincible = !!m.inv
-        if (a.animal !== num('a')) this.changeAnimal(a, num('a'), false, false)
+        const spec = num('a') === SPECTATE
+        this.setSpectating(a, spec)
+        if (!spec && a.animal !== num('a')) this.changeAnimal(a, num('a'), false, false)
         this.teleport(a, num('x'), num('z'))
-        if (!m.al && a.alive) this.kill(a)
-        if (m.al && !a.alive) this.respawn(a, num('a'), num('x'), num('z'), false)
+        if (!spec && !m.al && a.alive) this.kill(a)
+        if (!spec && m.al && !a.alive) this.respawn(a, num('a'), num('x'), num('z'), false)
         this.hooks.onAnimalChanged(a)
         if (first) this.hooks.toast(`${a.name || 'An animal'} joined.`)
         const { was, now } = this.electMaster()
@@ -1216,6 +1261,8 @@ export class Game {
       case 'c': {
         const a = this.players.get(peer)
         if (!a) return
+        if (num('a') === SPECTATE) { this.spawnSmoke(a, false); this.setSpectating(a, true); break }
+        if (a.spectating) { this.setSpectating(a, false); this.teleport(a, num('x'), num('z')) }
         this.changeAnimal(a, num('a'), true, false)
         if (m.tp) { this.spawnSmoke(a, false); this.teleport(a, num('x'), num('z')); this.spawnSmoke(a, false) }
         break

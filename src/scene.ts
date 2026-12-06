@@ -136,7 +136,7 @@ export class SpriteList {
     // animals
     for (const a of G.animals) {
       const f = a.anim.frame
-      if (f < 0) continue
+      if (f < 0 || a.spectating) continue
       const sx = a.x + a.ox, sz = a.z + a.oz
       const vy = viewY(a.oy, sz)
       this.push(R, f, sx, vy, a.anim.flip, 1, WHITE, sortKey(0, sz + this.cy(f) * SIN45))

@@ -15,9 +15,6 @@ const name = (params.get('name') || `${pick(NAMES)} ${pick(NOUNS)}`).slice(0, 24
 function pick<T>(a: T[]): T { return a[Math.floor(Math.random() * a.length)] }
 
 const canvas = document.getElementById('c') as HTMLCanvasElement
-// touch HUD only on phones/tablets (no hover + coarse primary pointer); never on desktop/touch laptops
-const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches
-if (isTouch) document.body.classList.add('touch')
 
 // no page overscroll / rubber-banding / pinch anywhere (the chat field still gets its own touches)
 const allowTouch = (e: Event) => (e.target as HTMLElement | null)?.tagName === 'INPUT'
@@ -79,7 +76,8 @@ async function boot() {
   const audio = new Audio(W.audio.ost, params.has('mute') || savedMute)
   const input = new Input()
   let net: Net | null = null
-  let teleportMode = params.get('teleport') !== '0'
+  // default: transform in place; T (or ?teleport=1) switches to travelling to the animal's herd
+  let teleportMode = params.get('teleport') === '1'
 
   const hud = new Hud(
     (msg) => G.sendChat(msg),
@@ -193,6 +191,7 @@ async function boot() {
   if (!params.has('offline')) setTimeout(() => void connect(), 600)
 
   // ------------------------------------------------------------------ loop
+  let paintingBlend = 0
   let last = performance.now()
   const samples = new Float32Array(120)
   let ns = 0
@@ -226,27 +225,30 @@ async function boot() {
     }
 
     // camera → view rect (short screen side spans 2 * ortho)
+    // "no animal" slot (or Alt+C) frames the whole painting; blend linearly, as fast as a herd jump
     const aspect = cssW / cssH
-    if (G.cam.locked) {
+    const fit = G.cam.locked || G.local.spectating
+    paintingBlend = fit ? Math.min(1, paintingBlend + dt / G.travelDuration) : Math.max(0, paintingBlend - dt / G.travelDuration)
+    const o = G.cam.ortho
+    let fcx = G.cam.x, fcy = G.cam.z * Math.SQRT1_2, fhw: number, fhh: number
+    if (aspect >= 1) { fhh = o; fhw = o * aspect } else { fhw = o; fhh = o / aspect }
+    if (paintingBlend > 0) {
       const q = W.frameOverlay
       const minx = q[0], maxx = q[0] + q[2], miny = q[1], maxy = q[1] + q[5]
-      R.cx = (minx + maxx) / 2
-      R.cy = (miny + maxy) / 2
-      const hw = (maxx - minx) / 2 * 1.02, hh = (maxy - miny) / 2 * 1.02
-      if (hw / hh > aspect) { R.hw = hw; R.hh = hw / aspect } else { R.hh = hh; R.hw = hh * aspect }
-    } else {
-      const o = G.cam.ortho
-      R.cx = G.cam.x
-      R.cy = G.cam.z * Math.SQRT1_2
-      if (aspect >= 1) { R.hh = o; R.hw = o * aspect } else { R.hw = o; R.hh = o / aspect }
+      const pcx = (minx + maxx) / 2, pcy = (miny + maxy) / 2
+      let phw = (maxx - minx) / 2 * 1.02, phh = (maxy - miny) / 2 * 1.02
+      if (phw / phh > aspect) phh = phw / aspect
+      else phw = phh * aspect
+      const k = paintingBlend
+      fcx += (pcx - fcx) * k; fcy += (pcy - fcy) * k; fhw += (phw - fhw) * k; fhh += (phh - fhh) * k
     }
+    R.cx = fcx; R.cy = fcy; R.hw = fhw; R.hh = fhh
     sprites.build(R, G)
     R.begin()
     R.drawTerrains(W.terrains)
     R.drawSprites(sprites.out, sprites.count)
     R.drawOverlay(W.borders, W.frameOverlay)
     hud.update(dt, G, R, cssW, cssH)
-    hud.updateHints(dt, input.anyPressed && performance.now() - input.lastInput < 300, isTouch)
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)

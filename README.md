@@ -13,11 +13,15 @@ npm run build      # static site in dist/
 
 - Starts straight into the world as a deer: no name prompt, no fullscreen gate, no zoom/dither intro.
 - Full-window canvas, no credits or page chrome.
-- **Transform + travel**: switching animal teleports you to that animal's herd (toggle with `T`;
-  `↑/↓` always do the opposite of the current mode). On touch, the round button cycles + travels.
-- Travelling snaps the camera position and zoom linearly in 0.14 s.
-- Idle for a second and your animal wanders with its herd using the same herd AI as the NPCs.
-- Touch controls (phones/tablets only — never on desktop) in the Age of Kings style: a minimap-diamond
+- Switching animal happens in place by default; `T` (or `?teleport=1`) makes it travel to that
+  animal's herd instead (`↑/↓` always do the opposite of the current mode).
+- Each animal keeps its own field of view, but the zoom (and the camera on a herd jump) moves
+  linearly in 0.14 s.
+- After the last animal comes **no animal**: you vanish and the camera frames the whole painting,
+  static, to watch it. Cycle again to come back as a wolf.
+- Your animal wanders with its herd (same herd AI as the NPCs) from the first frame and whenever
+  you stop giving input for a second.
+- On-screen controls (shown on desktop too) in the Age of Kings style: a minimap-diamond
   joystick (left half of the screen) with the gold pointer as its knob, a bevelled "next animal"
   command button bottom-right and a chat button bottom-middle; the chat line opens bottom-middle,
   above the on-screen keyboard.
@@ -32,14 +36,14 @@ npm run build      # static site in dist/
 | Key | Action |
 | --- | --- |
 | `W A S D` | move |
-| `← →` | transform (travels to the herd when travel mode is on) |
+| `← →` | transform (in place; travels to the herd when travel mode is on) — the slot after the last animal is "no animal" |
 | `T` | toggle travel mode |
 | `Enter` / `Space` | chat |
 | `M` | mute (remembered) · `F` fullscreen |
 | `Alt+C` | lock camera on the whole painting |
 | `Alt+O` | go offline/online · `Alt+B` black background · `Alt+-/=` zoom |
 
-URL params: `?mute`, `?name=…`, `?room=…`, `?offline`, `?teleport=0`, `?debug` (`Q` kills yourself), `?autoplay`.
+URL params: `?mute`, `?name=…`, `?room=…`, `?offline`, `?teleport=1`, `?debug` (`Q` kills yourself), `?autoplay`.
 
 ## Performance
 

@@ -1,4 +1,4 @@
-// DOM overlay: speech bubbles + names above players, system log, toasts, chat input, key hints.
+// DOM overlay: speech bubbles + names above players, system log, toasts, chat input.
 
 import type { Animal, Game } from './game'
 import { Kind } from './game'
@@ -10,15 +10,11 @@ export class Hud {
   private layer = document.getElementById('labels')!
   private logEl = document.getElementById('log')!
   private toastEl = document.getElementById('toast')!
-  private hints = document.getElementById('hints')!
   private chatForm = document.getElementById('chat') as HTMLFormElement
   chatIn = document.getElementById('chatIn') as HTMLInputElement
   chatting = false
   private toastT = 0
   private logT = 0
-  private hintShown = true
-  private keyTime = 0
-  private idleT = 0
 
   constructor(private onSend: (msg: string) => void, private onChatToggle: (open: boolean) => void) {
     this.chatForm.addEventListener('submit', (e) => {
@@ -97,14 +93,6 @@ export class Hud {
     l.chat.style.display = a.messages.length ? '' : 'none'
   }
 
-  /** desktop key hints: fade once the player has been moving around, return after 20s idle */
-  updateHints(dt: number, anyKeyDown: boolean, touch: boolean) {
-    if (touch) { this.hints.classList.remove('on'); return }
-    if (anyKeyDown) { this.keyTime += dt; this.idleT = 0 } else this.idleT += dt
-    if (this.hintShown && this.keyTime > 9.5) { this.hintShown = false; this.hints.classList.remove('on') }
-    if (!this.hintShown && this.idleT > 20) { this.hintShown = true; this.keyTime = 0; this.hints.classList.add('on') }
-  }
-
   update(dt: number, G: Game, R: Renderer, cssW: number, cssH: number) {
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) this.toastEl.classList.remove('on') }
     if (this.logT > 0) { this.logT -= dt; if (this.logT <= 0) this.logEl.classList.remove('on') }
@@ -114,7 +102,7 @@ export class Hud {
     }
     for (const a of G.players.values()) {
       const showName = a.kind === Kind.Remote && !!a.name
-      if (!showName && a.messages.length === 0) {
+      if (a.spectating || (!showName && a.messages.length === 0)) {
         const l = this.labels.get(a)
         if (l) l.el.style.display = 'none'
         continue

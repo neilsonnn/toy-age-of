@@ -131,3 +131,5 @@ export enum Dir { N, S, E, W, NE, NW, SE, SW }
 export const ANIMAL_COUNT = 18
 export const VILLAGER_ANIMAL = 17
 export const DEER = 13
+/** cycle slot after the last animal: no animal, the camera frames the whole painting */
+export const SPECTATE = ANIMAL_COUNT
