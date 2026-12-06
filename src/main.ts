@@ -1,0 +1,237 @@
+import { Renderer, type Bitmap } from './gl'
+import { Game, Kind, type NetMsg } from './game'
+import { SpriteList } from './scene'
+import { Audio } from './audio'
+import { Input, attachJoystick, isTyping } from './input'
+import { Hud } from './hud'
+import { Net } from './net'
+import type { WorldData } from './types'
+import { VILLAGER_ANIMAL } from './types'
+
+const params = new URLSearchParams(location.search)
+const NAMES = ['Gentle', 'Curious', 'Wild', 'Quiet', 'Merry', 'Sleepy', 'Brave', 'Lost', 'Wandering', 'Earthly', 'Shy', 'Bold']
+const NOUNS = ['Wanderer', 'Pilgrim', 'Dreamer', 'Beast', 'Soul', 'Stranger', 'Grazer', 'Visitor']
+const name = (params.get('name') || `${pick(NAMES)} ${pick(NOUNS)}`).slice(0, 24)
+function pick<T>(a: T[]): T { return a[Math.floor(Math.random() * a.length)] }
+
+const canvas = document.getElementById('c') as HTMLCanvasElement
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window
+if (isTouch) document.body.classList.add('touch')
+
+async function loadBitmap(url: string, opts: ImageBitmapOptions = {}, size?: number): Promise<Bitmap> {
+  const blob = await (await fetch(url)).blob()
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', ...opts })
+      if (!size || bmp.width === size) return bmp
+      const c = document.createElement('canvas')
+      c.width = c.height = size
+      c.getContext('2d')!.drawImage(bmp, 0, 0, size, size)
+      return c
+    } catch { /* fall through */ }
+  }
+  const img = new Image()
+  img.src = URL.createObjectURL(blob)
+  await img.decode()
+  if (!size || img.width === size) return img
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  c.getContext('2d')!.drawImage(img, 0, 0, size, size)
+  return c
+}
+
+/** run async jobs with limited concurrency, in order */
+function queue(jobs: (() => Promise<unknown>)[], n: number) {
+  let i = 0
+  const next = (): Promise<void> => (i < jobs.length ? jobs[i++]().catch((e) => console.warn(e)).then(next) : Promise.resolve())
+  return Promise.all(Array.from({ length: n }, next))
+}
+
+async function boot() {
+  const W: WorldData = await (await fetch('a/world.json')).json()
+  const R = new Renderer(canvas, W)
+  const audio = new Audio(W.audio.ost)
+  const input = new Input()
+  let net: Net | null = null
+  let teleportMode = params.get('teleport') !== '0'
+
+  const hud = new Hud(
+    (msg) => G.sendChat(msg),
+    (open) => { if (open) input.clear() },
+  )
+
+  const G: Game = new Game(W, {
+    sfx: (n, x, z, vol, minDist, pitch) => audio.play(n, x, z, vol, minDist, pitch),
+    send: (m: NetMsg, to?: string) => net?.send(m, to),
+    onChat: (a) => hud.setChat(a),
+    onAnimalChanged: () => {},
+    toast: (m) => hud.log(m),
+  }, name)
+  G.debug = params.has('debug')
+  G.autoplay = params.has('autoplay')
+  const sprites = new SpriteList(W)
+
+  // ------------------------------------------------------------------ asset streaming
+  const used = W.layers.map((L, i) => ({ L, i })).filter((x) => x.L.used)
+  const pagesBy = (b: number) => W.pageBand.map((band, i) => ({ band, i })).filter((p) => p.band === b).map((p) => p.i)
+  const page = (i: number) => () => loadBitmap(`a/s${i}.webp`, { premultiplyAlpha: 'premultiply' }).then((b) => R.setPage(i, b))
+  const jobs: (() => Promise<unknown>)[] = [
+    () => loadBitmap('a/ctrl.webp', { premultiplyAlpha: 'none' }).then((b) => R.setCtrl(b)),
+    ...pagesBy(0).map(page),
+    ...used.map(({ L, i }) => () => loadBitmap(`a/${L.small}`, { resizeWidth: 512, resizeHeight: 512, resizeQuality: 'medium' }, 512).then((b) => { if (!R.layerLoaded[i]) R.setLayer(i, b) })),
+    () => loadBitmap('a/frame.webp', { premultiplyAlpha: 'premultiply' }).then((b) => R.setFrame(b)),
+    ...pagesBy(1).map(page),
+    ...used.map(({ L, i }) => () => loadBitmap(`a/${L.file}`, {}, 512).then((b) => R.setLayer(i, b))),
+    ...pagesBy(2).map(page),
+  ]
+  void queue(jobs, 4)
+
+  // ------------------------------------------------------------------ resolution
+  let scale = Math.min(window.devicePixelRatio || 1, 2)
+  let cssW = 0, cssH = 0
+  const resize = () => {
+    cssW = window.innerWidth
+    cssH = window.innerHeight
+    R.resize(Math.max(1, Math.round(cssW * scale)), Math.max(1, Math.round(cssH * scale)))
+  }
+  window.addEventListener('resize', resize)
+  window.visualViewport?.addEventListener('resize', resize)
+  resize()
+
+  // ------------------------------------------------------------------ keys
+  window.addEventListener('keydown', (e) => {
+    if (isTyping(e)) return
+    const alt = e.altKey
+    if (alt && e.code === 'KeyC') { G.cam.locked = !G.cam.locked; hud.toast(G.cam.locked ? 'Camera locked' : 'Camera unlocked'); e.preventDefault(); return }
+    if (alt && e.code === 'KeyO') { e.preventDefault(); void toggleOnline(); return }
+    if (alt && e.code === 'KeyB') { e.preventDefault(); toggleBackground(); return }
+    if (alt && e.code === 'Minus') { G.cam.fovMultiple += 0.05; e.preventDefault(); return }
+    if (alt && e.code === 'Equal') { G.cam.fovMultiple -= 0.05; e.preventDefault(); return }
+    if (e.metaKey || e.ctrlKey || alt) return
+    switch (e.code) {
+      case 'Enter': case 'NumpadEnter': case 'Space':
+        e.preventDefault(); hud.openChat(); return
+      case 'ArrowRight': e.preventDefault(); G.pressChange(1, teleportMode); return
+      case 'ArrowLeft': e.preventDefault(); G.pressChange(-1, teleportMode); return
+      case 'ArrowUp': e.preventDefault(); G.pressChange(1, !teleportMode); return
+      case 'ArrowDown': e.preventDefault(); G.pressChange(-1, !teleportMode); return
+      case 'KeyT': teleportMode = !teleportMode; hud.toast(teleportMode ? 'Transform → travel to herd' : 'Transform in place'); return
+      case 'KeyM': hud.toast(audio.toggleMute() ? 'Muted' : 'Sound on'); return
+      case 'KeyF': toggleFullscreen(); return
+      case 'KeyQ': G.debugKillSelf(); return
+      case 'KeyW': case 'KeyA': case 'KeyS': case 'KeyD': G.pressAny(); return
+    }
+  })
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen?.()
+    else void document.documentElement.requestFullscreen?.().catch(() => {})
+  }
+  let black = false
+  const toggleBackground = () => {
+    black = !black
+    R.bg = black ? [0, 0, 0] : [1, 1, 1]
+    R.borderColor = R.bg
+    document.body.classList.toggle('black', black)
+  }
+
+  // ------------------------------------------------------------------ touch controls
+  attachJoystick(document.getElementById('joyZone')!, document.getElementById('joyRing')!, document.getElementById('joyKnob')!, input, () => G.pressAny())
+  const tap = (id: string, fn: () => void) => {
+    const el = document.getElementById(id)!
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add('down'); fn() })
+    const up = () => el.classList.remove('down')
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', up)
+    el.addEventListener('pointerleave', up)
+  }
+  tap('btnNext', () => G.pressChange(1, teleportMode))
+  tap('btnChat', () => hud.toggleChat())
+  document.addEventListener('gesturestart', (e) => e.preventDefault())
+
+  // ------------------------------------------------------------------ multiplayer
+  const toggleOnline = async () => {
+    if (net?.online) { await net.disconnect(); hud.toast('Offline') }
+    else { await connect(); hud.toast('Online') }
+  }
+  const connect = async () => {
+    if (!net) {
+      net = new Net({
+        onSelf: (id) => G.setSelfId(id),
+        onJoin: (p) => G.onPeerJoin(p),
+        onLeave: (p) => G.onPeerLeave(p),
+        onMessage: (p, m) => G.onNet(p, m),
+        onStatus: (on) => { if (!on) { G.isMaster = true } },
+      }, params.get('room') || 'garden')
+    }
+    await net.connect()
+  }
+  if (!params.has('offline')) setTimeout(() => void connect(), 600)
+
+  // ------------------------------------------------------------------ loop
+  let last = performance.now()
+  const samples = new Float32Array(120)
+  let ns = 0
+  let warmed = false
+  const frame = (now: number) => {
+    const raw = Math.max(0, (now - last) / 1000)
+    last = now
+    const dt = Math.min(0.1, raw)
+    // adaptive resolution: every 120 frames compare the typical frame interval with the
+    // display's refresh period (low percentile); if we're consistently missing it, render fewer pixels
+    if (raw > 0 && raw < 0.2 && !document.hidden) {
+      samples[ns++] = raw
+      if (ns === samples.length) {
+        ns = 0
+        const s = Array.from(samples).sort((a, b) => a - b)
+        const refresh = s[Math.floor(s.length * 0.2)]
+        const typical = s[Math.floor(s.length * 0.6)]
+        if (typical > refresh * 1.3 && scale > 1) { scale = Math.max(1, scale * 0.85); resize() }
+      }
+    }
+
+    if (!hud.chatting) input.update(dt)
+    G.input = hud.chatting ? { x: 0, z: 0 } : input.dir()
+    G.update(dt)
+    const me = G.local
+    audio.listenerX = me.x
+    audio.listenerZ = me.z
+    if (!warmed && audio.unlocked) {
+      warmed = true
+      audio.warm([W.audio.spawn, ...W.audio.arrows, ...W.animals.map((a) => a.respawnSound)])
+    }
+
+    // camera → view rect (short screen side spans 2 * ortho)
+    const aspect = cssW / cssH
+    if (G.cam.locked) {
+      const q = W.frameOverlay
+      const minx = q[0], maxx = q[0] + q[2], miny = q[1], maxy = q[1] + q[5]
+      R.cx = (minx + maxx) / 2
+      R.cy = (miny + maxy) / 2
+      const hw = (maxx - minx) / 2 * 1.02, hh = (maxy - miny) / 2 * 1.02
+      if (hw / hh > aspect) { R.hw = hw; R.hh = hw / aspect } else { R.hh = hh; R.hw = hh * aspect }
+    } else {
+      const o = G.cam.ortho
+      R.cx = G.cam.x
+      R.cy = G.cam.z * Math.SQRT1_2
+      if (aspect >= 1) { R.hh = o; R.hw = o * aspect } else { R.hw = o; R.hh = o / aspect }
+    }
+    sprites.build(R, G)
+    R.begin()
+    R.drawTerrains(W.terrains)
+    R.drawSprites(sprites.out, sprites.count)
+    R.drawOverlay(W.borders, W.frameOverlay)
+    hud.update(dt, G, R, cssW, cssH)
+    hud.updateHints(dt, input.anyPressed && performance.now() - input.lastInput < 300, isTouch)
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+  document.body.classList.add('ready')
+
+  // dev hooks
+  ;(window as unknown as Record<string, unknown>).__game = { G, R, W, sprites, Kind, VILLAGER_ANIMAL }
+}
+
+boot().catch((e) => {
+  console.error(e)
+  document.body.insertAdjacentHTML('beforeend', `<div class="err">${String(e?.message || e)}</div>`)
+})

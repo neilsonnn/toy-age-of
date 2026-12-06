@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>The Garden of Earthly Delights</title>
+<link rel="icon" href="favicon.png">
+<link rel="preload" href="a/world.json" as="fetch" crossorigin>
+<link rel="preload" href="a/ctrl.webp" as="fetch" crossorigin>
+<link rel="preload" href="a/s0.webp" as="fetch" crossorigin>
+<link rel="preload" href="a/s1.webp" as="fetch" crossorigin>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; overscroll-behavior: none; }
+  body { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent; font-family: Georgia, 'Times New Roman', serif;
+    cursor: url(ui/cursor.svg) 3 2, default; }
+  body.black { background: #000; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #ui { position: fixed; inset: 0; pointer-events: none; }
+  #labels .lbl { position: absolute; left: 0; top: 0; will-change: transform; display: flex; flex-direction: column; align-items: center; transform-origin: 0 0; }
+  .lbl > div { transform: translateX(-50%); position: absolute; left: 0; white-space: pre; text-align: center; color: #fff;
+    text-shadow: 0 0 2px #000, 0 1px 2px #000, 0 0 4px rgba(0,0,0,.6); }
+  .lbl .say { bottom: 4px; font-size: 15px; line-height: 1.2; max-width: 60vw; white-space: pre-wrap; width: max-content; }
+  .lbl .nm { bottom: 2px; font-size: 11px; opacity: .85; font-style: italic; }
+  .lbl.hasname .say { bottom: 17px; }
+  #log { position: fixed; left: calc(14px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); color: #fff; font-size: 13px;
+    line-height: 1.35; text-shadow: 0 0 2px #000, 0 1px 2px #000; opacity: 0; transition: opacity .6s; }
+  #log.on { opacity: 1; }
+  #toast { position: fixed; left: 50%; top: calc(18px + env(safe-area-inset-top)); transform: translateX(-50%); color: #fff; font-size: 14px;
+    letter-spacing: .02em; text-shadow: 0 0 2px #000, 0 1px 3px #000; opacity: 0; transition: opacity .3s; }
+  #toast.on { opacity: 1; }
+  #chat { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none; pointer-events: auto; }
+  #chat.on { display: block; }
+  #chatIn { width: min(70vw, 420px); font: 16px Georgia, serif; color: #fff; background: rgba(0,0,0,.35); border: 1.5px solid rgba(255,255,255,.9);
+    border-radius: 6px; padding: 8px 12px; outline: none; caret-color: #fff; }
+  body.touch #chat { bottom: auto; top: calc(48px + env(safe-area-inset-top)); }
+  #hints { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 22px;
+    color: #fff; font-size: 12px; text-shadow: 0 0 2px #000, 0 1px 2px #000; opacity: 0; transition: opacity 1.2s; white-space: nowrap; }
+  #hints.on { opacity: .92; }
+  #hints span { display: inline-flex; align-items: center; gap: 4px; }
+  kbd { display: inline-block; min-width: 18px; padding: 2px 5px; border: 1.5px solid #fff; border-radius: 4px; font: 11px Georgia, serif;
+    text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,.5), inset 0 0 2px rgba(0,0,0,.3); background: rgba(255,255,255,.12); }
+  body.touch #hints { display: none; }
+  /* touch controls */
+  #touch { display: none; }
+  body.touch #touch { display: block; }
+  #joyZone { position: fixed; left: 0; bottom: 0; width: 50%; height: 70%; pointer-events: auto; touch-action: none; }
+  #joyRing, #joyKnob { position: fixed; pointer-events: none; }
+  #joyRing { width: 92px; height: 92px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.85);
+    box-shadow: 0 0 3px rgba(0,0,0,.45), inset 0 0 3px rgba(0,0,0,.35); left: calc(28px + env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom));
+    opacity: .55; transition: opacity .2s; }
+  #joyKnob { width: 34px; height: 34px; background: url(ui/cursor.svg) center / contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5));
+    left: calc(74px + env(safe-area-inset-left)); bottom: calc(74px + env(safe-area-inset-bottom)); transform: translate(-50%, 50%); opacity: .8; }
+  #joyRing.on, #joyKnob.on { left: 0; top: 0; bottom: auto; opacity: 1; transition: none; }
+  .btn { position: fixed; pointer-events: auto; touch-action: none; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.9); background: rgba(0,0,0,.12);
+    box-shadow: 0 0 3px rgba(0,0,0,.45), inset 0 0 3px rgba(0,0,0,.3); display: grid; place-items: center; padding: 0; color: #fff;
+    -webkit-appearance: none; appearance: none; transition: transform .08s; }
+  .btn.down { transform: scale(1.12); background: rgba(255,255,255,.2); }
+  .btn svg { filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+  #btnNext { width: 72px; height: 72px; right: calc(26px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); }
+  #btnChat { width: 46px; height: 46px; right: calc(104px + env(safe-area-inset-right)); bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .err { position: fixed; inset: auto 0 40% 0; text-align: center; font: 15px Georgia, serif; color: #333; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="labels"></div>
+  <div id="log"></div>
+  <div id="toast"></div>
+  <form id="chat" autocomplete="off"><input id="chatIn" maxlength="140" enterkeyhint="send" placeholder="" aria-label="Chat"></form>
+  <div id="hints" class="on">
+    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span>
+    <span><kbd>←</kbd><kbd>→</kbd> transform</span>
+    <span><kbd>T</kbd> travel</span>
+    <span><kbd>Enter</kbd> chat</span>
+  </div>
+  <div id="touch">
+    <div id="joyZone"></div>
+    <div id="joyRing"></div>
+    <div id="joyKnob"></div>
+    <button id="btnNext" class="btn" aria-label="Next animal"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.3 4.9"/><path d="M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.6 3.4v3.9h-3.9"/><path d="M5.4 20.6v-3.9h3.9"/></svg></button>
+    <button id="btnChat" class="btn" aria-label="Chat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v10H9l-5 4z"/></svg></button>
+  </div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

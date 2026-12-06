@@ -1,0 +1,60 @@
+# toy-age-of — The Garden of Earthly Delights (web port)
+
+A TypeScript + raw WebGL2 port of [AgeOf](https://github.com/neilsonnn/AgeOf), the Unity/Photon
+online chatroom for the animals of Age of Empires II, set inside Bosch's triptych.
+
+```bash
+npm install
+npm run dev        # http://127.0.0.1:5173
+npm run build      # static site in dist/
+```
+
+## What changed from the Unity version
+
+- Starts straight into the world as a deer: no name prompt, no fullscreen gate, no zoom/dither intro.
+- Full-window canvas, no credits or page chrome.
+- **Transform + travel**: switching animal teleports you to that animal's herd (toggle with `T`;
+  `↑/↓` always do the opposite of the current mode). On touch, the round button cycles + travels.
+- Touch controls: floating joystick (left half of the screen), cycle button, chat button.
+- Multiplayer uses serverless WebRTC (trystero, Nostr signaling) instead of Photon. The earliest
+  player in the room acts as Photon's master client (villagers, herds, kills, corpses).
+
+## Controls (desktop)
+
+| Key | Action |
+| --- | --- |
+| `W A S D` | move |
+| `← →` | transform (travels to the herd when travel mode is on) |
+| `T` | toggle travel mode |
+| `Enter` / `Space` | chat |
+| `M` | mute · `F` fullscreen |
+| `Alt+C` | lock camera on the whole painting |
+| `Alt+O` | go offline/online · `Alt+B` black background · `Alt+-/=` zoom |
+
+URL params: `?name=…`, `?room=…`, `?offline`, `?teleport=0`, `?debug` (`Q` kills yourself), `?autoplay`.
+
+## Performance
+
+- One instanced draw call for every sprite (atlas pages live in a `TEXTURE_2D_ARRAY`), one quad per
+  terrain panel with splat blending that only samples layers with weight.
+- Simulation + sprite sorting is ~0.5 ms/frame on desktop; zero per-frame allocations in the hot path.
+- Adaptive render scale (DPR capped at 2) steps down if frames miss the display's refresh.
+- 19 KB gzipped JS on the critical path; the world renders with flat terrain colors immediately and
+  textures stream in by priority (scenery + deer first, other animals next, death/decay sheets last).
+  Music streams; SFX decode on demand.
+
+## Asset pipeline (`tools/`)
+
+The Unity scene is extracted directly from the original project (expects it cloned at `../original`):
+
+```bash
+python3 -m venv tools/.venv && tools/.venv/bin/pip install pyyaml UnityPy Pillow numpy
+npm run assets
+```
+
+- `unityyaml.py` resolves Unity's text YAML with nested prefabs and overrides.
+- `extract.py` walks `World.unity`: herds, animals, villagers, colliders, sprite renderers, terrains,
+  SpriteAssets, audio references.
+- `pack.py` trims + dedupes every sprite frame into lossless WebP atlas pages (ordered by load
+  priority), pre-projects static sprites into the camera's view plane, converts terrain splat maps,
+  downsizes the painting frame and transcodes audio.
