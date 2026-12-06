@@ -18,7 +18,10 @@ function pick<T>(a: T[]): T { return a[Math.floor(Math.random() * a.length)] }
 const canvas = document.getElementById('c') as HTMLCanvasElement
 
 // the move joystick is touch-only (phones/tablets); buttons show everywhere
-if (matchMedia('(hover: none) and (pointer: coarse)').matches) document.body.classList.add('touch')
+const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches
+if (isTouch) document.body.classList.add('touch')
+/** which triptych panel the Map view frames on phones (0 = Eden, 1 = Earth, 2 = Hell) */
+const MAP_PANEL = 0
 
 // no page overscroll / rubber-banding / pinch anywhere (the chat field still gets its own touches)
 const allowTouch = (e: Event) => (e.target as HTMLElement | null)?.tagName === 'INPUT'
@@ -281,11 +284,21 @@ async function boot() {
     let fcx = panels.camX(G.cam.x), fcy = G.cam.z * Math.SQRT1_2, fhw: number, fhh: number
     if (aspect >= 1) { fhh = o; fhw = o * aspect } else { fhw = o; fhh = o / aspect }
     if (paintingBlend > 0) {
-      const pb = panels.bounds
-      const pcx = (pb.x0 + pb.x1) / 2, pcy = (pb.y0 + pb.y1) / 2
-      // fit the painting to the screen height (wide paintings run off the sides on narrow screens)
-      const phh = (pb.y1 - pb.y0) / 2 * 1.04
-      const phw = phh * aspect
+      // Map view — phones: the first panel (Eden), framed to fill the screen; desktop: the whole
+      // triptych fitted to the screen width
+      let x0: number, x1: number, y0: number, y1: number, phw: number, phh: number
+      if (isTouch) {
+        const p = panels.list[MAP_PANEL] ?? panels.list[0]
+        x0 = p.x0 + p.off; x1 = p.x1 + p.off; y0 = p.y0; y1 = p.y1
+        phh = Math.max((y1 - y0) / 2, (x1 - x0) / 2 / aspect) * 1.03
+        phw = phh * aspect
+      } else {
+        const pb = panels.bounds
+        x0 = pb.x0; x1 = pb.x1; y0 = pb.y0; y1 = pb.y1
+        phw = (x1 - x0) / 2 * 1.02
+        phh = phw / aspect
+      }
+      const pcx = (x0 + x1) / 2, pcy = (y0 + y1) / 2
       const k = paintingBlend
       fcx += (pcx - fcx) * k; fcy += (pcy - fcy) * k; fhw += (phw - fhw) * k; fhh += (phh - fhh) * k
     }

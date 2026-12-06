@@ -18,8 +18,9 @@ npm run build      # static site in dist/
   animal's herd instead (`↑/↓` always do the opposite of the current mode).
 - Each animal keeps its own field of view at half strength (its difference from the default camera
   view is halved), and the zoom (and the camera on a herd jump) moves linearly in 0.14 s.
-- After the last animal comes **Map**: no animal, the camera frames the painting to the screen height,
-  static, to watch it. Cycle again to come back as a wolf.
+- After the last animal comes **Map**: no animal, a static view to watch the painting — on phones
+  the first panel (Eden) framed to fill the screen (`MAP_PANEL` in `src/main.ts`), on desktop the
+  whole triptych fitted to the screen width. Cycle again to come back as a wolf.
 - Your animal wanders with its herd (same herd AI as the NPCs) from the first frame and whenever
   you stop giving input for a second.
 - On-screen controls in the Age of Kings style (1px gold border, small hard drop shadow): bottom-right,
