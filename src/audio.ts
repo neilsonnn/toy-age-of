@@ -13,8 +13,9 @@ export class Audio {
   muted = false
   private ostName: string
 
-  constructor(ostName: string) {
+  constructor(ostName: string, muted = false) {
     this.ostName = ostName
+    this.muted = muted
     const unlock = () => this.unlock()
     for (const ev of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(ev, unlock, { capture: true, passive: true })
   }
@@ -31,23 +32,31 @@ export class Audio {
     this.master.gain.value = this.muted ? 0 : 1
     this.master.connect(this.ctx.destination)
     void this.ctx.resume()
-    // music streams in (never blocks loading)
-    this.ost = new window.Audio(BASE + this.ostName)
-    this.ost.loop = true
-    this.ost.volume = this.muted ? 0 : 0.7
-    this.ost.preload = 'auto'
-    void this.ost.play().catch(() => {})
+    if (!this.muted) this.startOst()
     document.addEventListener('visibilitychange', () => {
-      if (!this.ost || !this.ctx) return
-      if (document.hidden) { this.ost.pause(); void this.ctx.suspend() }
-      else { void this.ost.play().catch(() => {}); void this.ctx.resume() }
+      if (!this.ctx) return
+      if (document.hidden) { this.ost?.pause(); void this.ctx.suspend() }
+      else { if (this.ost && !this.muted) void this.ost.play().catch(() => {}); void this.ctx.resume() }
     })
+  }
+
+  /** music streams in (never blocks loading); only fetched once sound is on */
+  private startOst() {
+    if (!this.ost) {
+      this.ost = new window.Audio(BASE + this.ostName)
+      this.ost.loop = true
+      this.ost.volume = 0.7
+      this.ost.preload = 'auto'
+    }
+    void this.ost.play().catch(() => {})
   }
 
   toggleMute() {
     this.muted = !this.muted
     if (this.master) this.master.gain.value = this.muted ? 0 : 1
-    if (this.ost) this.ost.volume = this.muted ? 0 : 0.7
+    if (this.muted) this.ost?.pause()
+    else if (this.unlocked) this.startOst()
+    try { localStorage.setItem('ageof.muted', this.muted ? '1' : '0') } catch { /* private mode */ }
     return this.muted
   }
 

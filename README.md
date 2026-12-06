@@ -15,6 +15,8 @@ npm run build      # static site in dist/
 - Full-window canvas, no credits or page chrome.
 - **Transform + travel**: switching animal teleports you to that animal's herd (toggle with `T`;
   `↑/↓` always do the opposite of the current mode). On touch, the round button cycles + travels.
+- Travelling snaps the camera position and zoom linearly in 0.14 s.
+- Idle for a second and your animal wanders with its herd using the same herd AI as the NPCs.
 - Touch controls: floating joystick (left half of the screen), cycle button, chat button.
 - Multiplayer uses serverless WebRTC (trystero, Nostr signaling) instead of Photon. The earliest
   player in the room acts as Photon's master client (villagers, herds, kills, corpses).
@@ -27,11 +29,11 @@ npm run build      # static site in dist/
 | `← →` | transform (travels to the herd when travel mode is on) |
 | `T` | toggle travel mode |
 | `Enter` / `Space` | chat |
-| `M` | mute · `F` fullscreen |
+| `M` | mute (remembered) · `F` fullscreen |
 | `Alt+C` | lock camera on the whole painting |
 | `Alt+O` | go offline/online · `Alt+B` black background · `Alt+-/=` zoom |
 
-URL params: `?name=…`, `?room=…`, `?offline`, `?teleport=0`, `?debug` (`Q` kills yourself), `?autoplay`.
+URL params: `?mute`, `?name=…`, `?room=…`, `?offline`, `?teleport=0`, `?debug` (`Q` kills yourself), `?autoplay`.
 
 ## Performance
 

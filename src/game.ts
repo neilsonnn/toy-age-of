@@ -278,7 +278,13 @@ export class Game {
   nextNpcId = 0
   nextCorpseId = 0
   joinedAt = Date.now() + Math.random()
-  cam = { x: 5, z: -5, ortho: 2.6, locked: false, fovMultiple: 1.75, fov: 2.5 }
+  cam = { x: 5, z: -5, ortho: 2.6, locked: false, fovMultiple: 1.75, fov: 2.5, travelT: 0, fromX: 0, fromZ: 0, fromO: 0 }
+  /** seconds for the linear camera/FOV snap when travelling to a herd */
+  travelDuration = 0.14
+  /** seconds without input before the local animal starts following its herd */
+  followDelay = 1
+  following = false
+  private idleT = 0
   startRig: [number, number]
   invincibleAll = false
   debug = false
@@ -374,6 +380,24 @@ export class Game {
   firstHerdOf(type: number) {
     return this.herds.findIndex((h) => h.def.type === type)
   }
+  nearestHerdOf(type: number, x: number, z: number): Herd | null {
+    let best: Herd | null = null
+    let bd = Infinity
+    for (const h of this.herds) {
+      if (h.def.type !== type) continue
+      const d = (h.cx - x) ** 2 + (h.cz - z) ** 2
+      if (d < bd) { bd = d; best = h }
+    }
+    return best
+  }
+  /** fast, linear camera move + zoom toward the local animal (used after travelling to a herd) */
+  startCamTravel() {
+    const c = this.cam
+    c.travelT = this.travelDuration
+    c.fromX = c.x
+    c.fromZ = c.z
+    c.fromO = c.ortho
+  }
 
   // ------------------------------------------------------------------ AOPlayer port
   teleport(a: Animal, x: number, z: number) {
@@ -408,7 +432,12 @@ export class Game {
       if (hi !== -1) {
         a.herd = this.herds[hi]
         this.teleport(a, this.herds[hi].cx, this.herds[hi].cz)
+        if (a.kind === Kind.Local) this.startCamTravel()
       }
+    } else if (a.kind === Kind.Local) {
+      // transformed in place: belong to the closest herd of our new kind
+      a.herd = this.nearestHerdOf(a.animal, a.x, a.z)
+      a.aiActive = false
     }
     if (useFX) {
       this.sfxAt(a, def.respawnSound, def.audioScale)
@@ -724,14 +753,23 @@ export class Game {
     // UpdateInput (local)
     if (a.kind === Kind.Local) {
       this.minChange -= dt
-      if (a.alive && !this.autoplay) {
+      // no input for a moment → wander with our herd using the NPC herd logic
+      const has = this.input.x !== 0 || this.input.z !== 0
+      if (has) this.idleT = 0
+      else this.idleT += dt
+      const follow = a.alive && !!a.herd && (this.autoplay || this.idleT > this.followDelay)
+      if (follow !== this.following) {
+        this.following = follow
+        a.aiActive = false
+        if (!follow) a.xInput = a.zInput = 0
+      }
+      if (!a.alive) a.xInput = a.zInput = 0
+      else if (!follow) {
         a.xInput = this.input.x
         a.zInput = this.input.z
-      } else if (!a.alive) {
-        a.xInput = a.zInput = 0
       }
     }
-    const ai = a.kind === Kind.NPC || (a.kind === Kind.Local && this.autoplay)
+    const ai = a.kind === Kind.NPC || (a.kind === Kind.Local && this.following)
     if (ai) this.updateNpcAI(a, dt)
     // UpdatePlayer
     if (a.kind === Kind.Remote) {
@@ -1056,6 +1094,14 @@ export class Game {
     const c = this.cam
     const a = this.local
     if (c.locked) return
+    if (c.travelT > 0) {
+      c.travelT = Math.max(0, c.travelT - dt)
+      const k = 1 - c.travelT / this.travelDuration
+      c.x = c.fromX + (a.x - c.fromX) * k
+      c.z = c.fromZ + (a.z - c.fromZ) * k
+      c.ortho = c.fromO + (a.def.fov * c.fovMultiple - c.fromO) * k
+      return
+    }
     const dx = a.x - c.x, dz = a.z - c.z
     const d = Math.hypot(dx, dz)
     const step = d * dt * this.W.camera.moveSpeed

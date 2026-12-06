@@ -50,7 +50,9 @@ function queue(jobs: (() => Promise<unknown>)[], n: number) {
 async function boot() {
   const W: WorldData = await (await fetch('a/world.json')).json()
   const R = new Renderer(canvas, W)
-  const audio = new Audio(W.audio.ost)
+  let savedMute = false
+  try { savedMute = localStorage.getItem('ageof.muted') === '1' } catch { /* private mode */ }
+  const audio = new Audio(W.audio.ost, params.has('mute') || savedMute)
   const input = new Input()
   let net: Net | null = null
   let teleportMode = params.get('teleport') !== '0'
