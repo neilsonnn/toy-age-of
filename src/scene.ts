@@ -31,6 +31,10 @@ export class SpriteList {
   private dOrder = new Int32Array(MAXD)
   private n = 0
   out = new Float32Array(8192 * STRIDE)
+  /** integer view of `out`: instances are copied as raw 32-bit words. Copying through the float
+   *  view corrupts the packed RGBA colour (opaque white is a NaN bit pattern, and JavaScriptCore —
+   *  Safari / every iOS browser — canonicalises NaNs in optimised code → half-transparent black). */
+  private outU = new Uint32Array(this.out.buffer)
   count = 0
   // camera rect
   private l = 0
@@ -174,8 +178,11 @@ export class SpriteList {
     ord.subarray(0, n).sort((a, b) => keys[a] - keys[b])
     // merge with visible statics
     const S = this.sKey.length
-    if (this.out.length < (S + n) * STRIDE) this.out = new Float32Array((S + n) * STRIDE * 2)
-    const out = this.out
+    if (this.out.length < (S + n) * STRIDE) {
+      this.out = new Float32Array((S + n) * STRIDE * 2)
+      this.outU = new Uint32Array(this.out.buffer)
+    }
+    const out = this.outU
     let si = 0, di = 0, c = 0
     const box = this.sBox
     while (si < S || di < n) {
@@ -189,7 +196,7 @@ export class SpriteList {
       if (si >= S) { if (di >= n) break; useStatic = false }
       else if (di >= n) useStatic = true
       else useStatic = this.sKey[si] <= keys[ord[di]]
-      const src = useStatic ? this.sData : this.dData
+      const src = useStatic ? this.sU : this.dU
       let so = (useStatic ? si++ : ord[di++]) * STRIDE
       let oo = c * STRIDE
       for (let j = 0; j < STRIDE; j++) out[oo++] = src[so++]
