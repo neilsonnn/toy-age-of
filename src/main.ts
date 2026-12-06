@@ -260,8 +260,8 @@ async function boot() {
   let mapT = PAGE_SECONDS
   const pager = { prev: document.getElementById('mapPrev')!, next: document.getElementById('mapNext')! }
   const syncPager = () => {
-    pager.prev.classList.toggle('on', mapPanel > 0)
-    pager.next.classList.toggle('on', mapPanel < panels.list.length - 1)
+    ;(pager.prev as HTMLButtonElement).disabled = mapPanel <= 0
+    ;(pager.next as HTMLButtonElement).disabled = mapPanel >= panels.list.length - 1
   }
   const pagePanel = (d: number) => {
     const n = Math.max(0, Math.min(panels.list.length - 1, mapPanel + d))

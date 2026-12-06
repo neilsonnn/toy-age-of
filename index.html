@@ -63,11 +63,11 @@
   #joyRing.on { margin: 0; }
   body.chatting #joyRing, body.chatting #joyKnob { visibility: hidden; }
   /* panel paging arrows (Map view on phones) */
-  /* panel arrows live in the bottom bar, only in the phone Map view (kept in place at the ends so
-     the row doesn't jump) */
+  /* panel arrows live in the bottom bar, only in the phone Map view; at the first/last panel the
+     arrow stays but is disabled */
   #bar .cmd.pager { flex: none; width: 36px; height: 32px; display: none; }
-  body.touch.mapmode #bar .cmd.pager { display: grid; visibility: hidden; }
-  body.touch.mapmode #bar .cmd.pager.on { visibility: visible; }
+  body.touch.mapmode #bar .cmd.pager { display: grid; }
+  #bar .cmd.pager:disabled { opacity: .55; filter: grayscale(.8); pointer-events: none; }
   body.touch.mapmode #joyZone, body.touch.mapmode #joyRing, body.touch.mapmode #joyKnob { display: none; }
   /* the move joystick is a touch-only control */
   body:not(.touch) #joyZone, body:not(.touch) #joyRing, body:not(.touch) #joyKnob { display: none; }
