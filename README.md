@@ -19,15 +19,15 @@ npm run build      # static site in dist/
 - Each animal keeps its own field of view at half strength (its difference from the default camera
   view is halved), and the zoom (and the camera on a herd jump) moves linearly in 0.14 s.
 - After the last animal comes **Map**: no animal, a static view to watch the painting.
-  - Phones: one panel's painting rendered edge to edge. Gold ‹ › arrows (or a horizontal swipe)
-    page Eden → Earth → Hell with a fast linear camera move. Tweak `MAP_PANEL` and `PAGE_SECONDS` at
+  - Phones: one panel's painting rendered edge to edge. Gold ‹ › arrows at the ends of the bottom
+    row (or a horizontal swipe) page Eden → Earth → Hell with a fast linear camera move. Tweak `MAP_PANEL` and `PAGE_SECONDS` at
     the top of `src/main.ts`.
   - Desktop: the whole triptych fitted to the screen width. Cycle again to come back as a wolf.
 - Your animal wanders with its herd (same herd AI as the NPCs) from the first frame and whenever
   you stop giving input for a second.
 - On-screen controls in the Age of Kings style (1px gold border, small hard drop shadow): bottom-right,
-  a fixed-width button with your current animal's sprite and name (press it to switch), and a "Chat"
-  button (bottom-left on desktop, beside the animal button on touch); on phones/tablets only,
+  a button with your current animal's sprite and name (press it to switch), and a "Chat" button
+  (bottom-left on desktop; on phones the two share a full-width bottom row); on phones/tablets only,
   a minimap-diamond joystick with a gold diamond knob on the left half of the screen. The chat line
   opens bottom-middle, above the on-screen keyboard.
 - The page is exactly `100dvw × 100dvh` with no scrolling or overscroll of any kind.

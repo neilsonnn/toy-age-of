@@ -49,7 +49,7 @@
   #joyZone { position: fixed; left: 0; bottom: 0; width: 50%; height: 70%; pointer-events: auto; touch-action: none; }
   #joyRing, #joyKnob { position: fixed; pointer-events: none; }
   /* minimap-style diamond */
-  #joyRing { width: 96px; height: 96px; left: calc(40px + env(safe-area-inset-left)); bottom: calc(40px + env(safe-area-inset-bottom)); }
+  #joyRing { width: 96px; height: 96px; left: calc(30px + env(safe-area-inset-left)); bottom: calc(68px + env(safe-area-inset-bottom)); }
   #joyRing::before { content: ''; position: absolute; inset: 14px; transform: rotate(45deg); background: var(--stone);
     box-shadow: var(--trim), inset 0 0 0 3px rgba(0,0,0,.35); opacity: .9; }
   #joyRing::after { content: ''; position: absolute; inset: 26px; transform: rotate(45deg); background: rgba(10,8,4,.62);
@@ -57,16 +57,17 @@
   /* gold diamond knob */
   #joyKnob { width: 20px; height: 20px; background: linear-gradient(135deg, #fbefb8 0%, #e0bd62 38%, #b48a32 62%, #6e521c 100%);
     box-shadow: 0 0 0 1px #140e06, inset 1px 1px 0 rgba(255,250,220,.8), inset -1px -1px 0 rgba(60,40,10,.7), 2px 3px 3px rgba(0,0,0,.55);
-    left: calc(88px + env(safe-area-inset-left)); bottom: calc(88px + env(safe-area-inset-bottom)); transform: translate(-50%, 50%) rotate(45deg); z-index: 1; }
+    left: calc(78px + env(safe-area-inset-left)); bottom: calc(116px + env(safe-area-inset-bottom)); transform: translate(-50%, 50%) rotate(45deg); z-index: 1; }
   #joyRing { opacity: .8; transition: opacity .2s; }
   #joyRing.on, #joyKnob.on { left: 0; top: 0; bottom: auto; opacity: 1; transition: none; }
   #joyRing.on { margin: 0; }
   body.chatting #joyRing, body.chatting #joyKnob { visibility: hidden; }
   /* panel paging arrows (Map view on phones) */
-  .cmd.pager { top: 50%; margin-top: -22px; width: 30px; height: 44px; display: none; }
-  body.touch.mapmode .cmd.pager.on { display: grid; }
-  #mapPrev { left: calc(10px + env(safe-area-inset-left)); }
-  #mapNext { right: calc(10px + env(safe-area-inset-right)); }
+  /* panel arrows live in the bottom bar, only in the phone Map view (kept in place at the ends so
+     the row doesn't jump) */
+  #bar .cmd.pager { flex: none; width: 36px; height: 32px; display: none; }
+  body.touch.mapmode #bar .cmd.pager { display: grid; visibility: hidden; }
+  body.touch.mapmode #bar .cmd.pager.on { visibility: visible; }
   body.touch.mapmode #joyZone, body.touch.mapmode #joyRing, body.touch.mapmode #joyKnob { display: none; }
   /* the move joystick is a touch-only control */
   body:not(.touch) #joyZone, body:not(.touch) #joyRing, body:not(.touch) #joyKnob { display: none; }
@@ -79,20 +80,26 @@
   .cmd.down { box-shadow: inset -1px -1px 0 rgba(255,238,190,.25), inset 1px 1px 0 rgba(0,0,0,.7), 1px 1px 0 rgba(0,0,0,.7); }
   .cmd.down > * { transform: translate(1px, 1px); }
   .cmd svg { filter: drop-shadow(1px 1px 0 #000); }
-  /* current animal: portrait left, name right, fixed width; pressing it switches to the next one */
-  #btnNext { width: 112px; height: 32px; padding: 0 8px 0 5px; right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
+  /* bottom bar — desktop: Chat bottom-left, animal bottom-right; phones: one full-width row
+     ‹ Chat Animal › with Chat and the animal button sharing the width */
+  #bar { position: fixed; left: calc(18px + env(safe-area-inset-left)); right: calc(18px + env(safe-area-inset-right));
+    bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    pointer-events: none; }
+  #bar .cmd { position: static; pointer-events: auto; }
+  body.touch #bar { left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(14px + env(safe-area-inset-bottom)); justify-content: stretch; }
+  body.touch #bar #btnChat, body.touch #bar #btnNext { flex: 1 1 0; width: auto; min-width: 0; justify-content: center; }
+  /* current animal: portrait left, name right; pressing it switches to the next one */
+  #btnNext { width: 112px; height: 32px; padding: 0 8px 0 5px;
     display: inline-flex; align-items: center; justify-content: flex-start; gap: 5px; overflow: hidden; }
   #btnNext canvas { flex: none; width: 26px; height: 26px; image-rendering: pixelated; pointer-events: none; }
   #unitName { font: bold 13px Georgia, 'Times New Roman', serif; color: #f2dc94; text-shadow: 1px 1px 0 #000; line-height: 1;
     white-space: nowrap; overflow: hidden; text-overflow: clip; pointer-events: none; }
-  #btnChat { height: 32px; padding: 0 11px 0 9px; bottom: calc(18px + env(safe-area-inset-bottom));
+  #btnChat { height: 32px; padding: 0 11px 0 9px;
     display: inline-flex; align-items: center; gap: 6px; font: bold 13px Georgia, 'Times New Roman', serif; color: #f2dc94; text-shadow: 1px 1px 0 #000; }
   #btnChat svg { width: 16px; height: 16px; }
-  /* desktop: chat bottom-left, its line opens just above it */
-  body:not(.touch) #btnChat { left: calc(18px + env(safe-area-inset-left)); }
+  /* desktop: the chat line opens just above the Chat button */
   body:not(.touch) #chat { left: calc(18px + env(safe-area-inset-left)); transform: none; bottom: calc(60px + env(safe-area-inset-bottom)); }
-  /* touch: chat sits bottom-right beside the animal button (joystick owns the bottom-left) */
-  body.touch #btnChat { right: calc(18px + 112px + 8px + env(safe-area-inset-right)); }
   /* chat line, Age of Kings style */
   #chatIn { color: #fff; background: rgba(20,14,6,.78); border: 0; border-radius: 0;
     box-shadow: 0 0 0 1px var(--ink), 0 0 0 3px var(--gold), 0 0 0 4px var(--ink); }
@@ -110,10 +117,12 @@
     <div id="joyZone"></div>
     <div id="joyRing"></div>
     <div id="joyKnob"></div>
-    <button id="mapPrev" class="cmd pager" aria-label="Previous panel"><svg width="14" height="20" viewBox="0 0 14 20" fill="none" stroke="#e9d48a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5 3 10l7.5 7.5"/></svg></button>
-    <button id="mapNext" class="cmd pager" aria-label="Next panel"><svg width="14" height="20" viewBox="0 0 14 20" fill="none" stroke="#e9d48a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 2.5 11 10l-7.5 7.5"/></svg></button>
-    <button id="btnNext" class="cmd" aria-label="Switch animal"><canvas id="iconCur" width="26" height="26"></canvas><span id="unitName">Deer</span></button>
-    <button id="btnChat" class="cmd" aria-label="Chat"><svg viewBox="0 0 24 24" fill="#e9d48a" stroke="#3a2a0c" stroke-width="1.2" stroke-linejoin="round"><path d="M6 4h11.5a2.5 2.5 0 0 1 0 5H17v9a2 2 0 0 1-2 2H5.5a2.5 2.5 0 0 1 0-5H6z"/><path d="M8.5 8.5h6M8.5 11.5h6M8.5 14.5h4" fill="none" stroke="#5a4214"/></svg>Chat</button>
+    <div id="bar">
+      <button id="mapPrev" class="cmd pager" aria-label="Previous panel"><svg width="14" height="20" viewBox="0 0 14 20" fill="none" stroke="#e9d48a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5 3 10l7.5 7.5"/></svg></button>
+      <button id="btnChat" class="cmd" aria-label="Chat"><svg viewBox="0 0 24 24" fill="#e9d48a" stroke="#3a2a0c" stroke-width="1.2" stroke-linejoin="round"><path d="M6 4h11.5a2.5 2.5 0 0 1 0 5H17v9a2 2 0 0 1-2 2H5.5a2.5 2.5 0 0 1 0-5H6z"/><path d="M8.5 8.5h6M8.5 11.5h6M8.5 14.5h4" fill="none" stroke="#5a4214"/></svg>Chat</button>
+      <button id="btnNext" class="cmd" aria-label="Switch animal"><canvas id="iconCur" width="26" height="26"></canvas><span id="unitName">Deer</span></button>
+      <button id="mapNext" class="cmd pager" aria-label="Next panel"><svg width="14" height="20" viewBox="0 0 14 20" fill="none" stroke="#e9d48a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 2.5 11 10l-7.5 7.5"/></svg></button>
+    </div>
   </div>
 </div>
 <script type="module" src="/src/main.ts"></script>
