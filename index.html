@@ -14,13 +14,14 @@
 <link rel="preload" href="a/s0.webp" as="fetch" crossorigin>
 <link rel="preload" href="a/s1.webp" as="fetch" crossorigin>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; overscroll-behavior: none; }
-  body { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  html, body { margin: 0; padding: 0; width: 100vw; width: 100dvw; height: 100vh; height: 100dvh; overflow: hidden; background: #fff;
+    overscroll-behavior: none; touch-action: none; }
+  body { position: fixed; left: 0; top: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent; font-family: Georgia, 'Times New Roman', serif;
     cursor: url(ui/cursor.svg) 3 2, default; }
   body.black { background: #000; }
-  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
-  #ui { position: fixed; inset: 0; pointer-events: none; }
+  #c { position: fixed; left: 0; top: 0; width: 100vw; width: 100dvw; height: 100vh; height: 100dvh; display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
+  #ui { position: fixed; left: 0; top: 0; width: 100vw; width: 100dvw; height: 100vh; height: 100dvh; pointer-events: none; overflow: hidden; }
   #labels .lbl { position: absolute; left: 0; top: 0; will-change: transform; display: flex; flex-direction: column; align-items: center; transform-origin: 0 0; }
   .lbl > div { transform: translateX(-50%); position: absolute; left: 0; white-space: pre; text-align: center; color: #fff;
     text-shadow: 0 0 2px #000, 0 1px 2px #000, 0 0 4px rgba(0,0,0,.6); }
@@ -37,7 +38,7 @@
   #chat.on { display: block; }
   #chatIn { width: min(70vw, 420px); font: 16px Georgia, serif; color: #fff; background: rgba(0,0,0,.35); border: 1.5px solid rgba(255,255,255,.9);
     border-radius: 6px; padding: 8px 12px; outline: none; caret-color: #fff; }
-  body.touch #chat { bottom: auto; top: calc(48px + env(safe-area-inset-top)); }
+  body.touch #chat { bottom: calc(max(var(--kb, 0px) + 12px, 92px) + env(safe-area-inset-bottom)); }
   #hints { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 22px;
     color: #fff; font-size: 12px; text-shadow: 0 0 2px #000, 0 1px 2px #000; opacity: 0; transition: opacity 1.2s; white-space: nowrap; }
   #hints.on { opacity: .92; }
@@ -66,25 +67,17 @@
   #joyRing { opacity: .8; transition: opacity .2s; }
   #joyRing.on, #joyKnob.on { left: 0; top: 0; bottom: auto; opacity: 1; transition: none; }
   #joyRing.on { margin: 0; }
-  /* command panel */
-  #cmd { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));
-    background: var(--stone); box-shadow: var(--trim), inset 1px 1px 0 rgba(255,240,200,.25), inset -1px -1px 0 rgba(0,0,0,.5);
-    padding: 7px 9px 9px; display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto; column-gap: 8px; row-gap: 5px;
-    pointer-events: auto; touch-action: none; }
-  #unitName { grid-column: 1 / 4; font: bold 13px Georgia, 'Times New Roman', serif; color: #fff; letter-spacing: .03em;
-    text-shadow: 1px 1px 0 #000, 0 0 3px #000; line-height: 1; padding-left: 1px; }
-  #unitName small { color: var(--gold-hi); font-weight: normal; font-size: 11px; margin-left: 6px; font-style: italic; }
-  .cmd { width: 52px; height: 52px; padding: 0; border: 0; position: relative; display: grid; place-items: center;
-    background: radial-gradient(circle at 50% 40%, #46502c 0%, #273018 60%, #141a0b 100%);
-    box-shadow: inset 2px 2px 0 rgba(255,238,190,.6), inset -2px -2px 0 rgba(0,0,0,.75), 0 0 0 1px var(--ink), 0 0 0 2px var(--gold-lo);
-    -webkit-appearance: none; appearance: none; color: var(--gold-hi); }
-  .cmd canvas { width: 46px; height: 46px; image-rendering: pixelated; pointer-events: none; }
-  .cmd.down { box-shadow: inset -2px -2px 0 rgba(255,238,190,.45), inset 2px 2px 0 rgba(0,0,0,.8), 0 0 0 1px var(--ink), 0 0 0 2px var(--gold-lo); }
+  body.chatting #joyRing, body.chatting #joyKnob { visibility: hidden; }
+  /* Age of Kings command buttons */
+  .cmd { position: fixed; padding: 0; border: 0; display: grid; place-items: center; pointer-events: auto; touch-action: none;
+    background: radial-gradient(circle at 50% 40%, #4a4232 0%, #2c2619 62%, #15110a 100%);
+    box-shadow: inset 2px 2px 0 rgba(255,238,190,.6), inset -2px -2px 0 rgba(0,0,0,.75), var(--trim);
+    -webkit-appearance: none; appearance: none; }
+  .cmd.down { box-shadow: inset -2px -2px 0 rgba(255,238,190,.45), inset 2px 2px 0 rgba(0,0,0,.8), var(--trim); }
   .cmd.down > * { transform: translate(1px, 1px); }
-  .cmd.portrait { background: radial-gradient(circle at 50% 40%, #5b5a46 0%, #33301f 65%, #17150c 100%);
-    box-shadow: inset 1px 1px 0 rgba(0,0,0,.8), inset -1px -1px 0 rgba(255,238,190,.35), 0 0 0 1px var(--ink), 0 0 0 2px var(--gold); }
-  .cmd .tag { position: absolute; right: 2px; bottom: 1px; font: bold 11px Georgia, serif; color: var(--gold-hi); text-shadow: 1px 1px 0 #000; }
   .cmd svg { filter: drop-shadow(1px 1px 0 #000); }
+  #btnNext { width: 60px; height: 60px; right: calc(22px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); }
+  #btnChat { width: 48px; height: 48px; left: 50%; margin-left: -24px; bottom: calc(26px + env(safe-area-inset-bottom)); }
   /* chat line, Age of Kings style */
   #chatIn { color: #fff; background: rgba(20,14,6,.78); border: 0; border-radius: 0;
     box-shadow: 0 0 0 1px var(--ink), 0 0 0 3px var(--gold), 0 0 0 4px var(--ink); }
@@ -108,12 +101,8 @@
     <div id="joyZone"></div>
     <div id="joyRing"></div>
     <div id="joyKnob"></div>
-    <div id="cmd">
-      <div id="unitName">Deer</div>
-      <div class="cmd portrait" aria-hidden="true"><canvas id="iconCur" width="46" height="46"></canvas></div>
-      <button id="btnNext" class="cmd" aria-label="Next animal"><canvas id="iconNext" width="46" height="46"></canvas><span class="tag">&#8635;</span></button>
-      <button id="btnChat" class="cmd" aria-label="Chat"><svg width="30" height="30" viewBox="0 0 24 24" fill="#e9d48a" stroke="#3a2a0c" stroke-width="1.2" stroke-linejoin="round"><path d="M6 4h11.5a2.5 2.5 0 0 1 0 5H17v9a2 2 0 0 1-2 2H5.5a2.5 2.5 0 0 1 0-5H6z"/><path d="M8.5 8.5h6M8.5 11.5h6M8.5 14.5h4" fill="none" stroke="#5a4214"/></svg></button>
-    </div>
+    <button id="btnNext" class="cmd" aria-label="Next animal"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#e9d48a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 0 1-13.4 4.6"/><path d="M4.5 12a7.5 7.5 0 0 1 13.4-4.6"/><path d="M18.4 3.6v4.2h-4.2"/><path d="M5.6 20.4v-4.2h4.2"/></svg></button>
+    <button id="btnChat" class="cmd" aria-label="Chat"><svg width="28" height="28" viewBox="0 0 24 24" fill="#e9d48a" stroke="#3a2a0c" stroke-width="1.2" stroke-linejoin="round"><path d="M6 4h11.5a2.5 2.5 0 0 1 0 5H17v9a2 2 0 0 1-2 2H5.5a2.5 2.5 0 0 1 0-5H6z"/><path d="M8.5 8.5h6M8.5 11.5h6M8.5 14.5h4" fill="none" stroke="#5a4214"/></svg></button>
   </div>
 </div>
 <script type="module" src="/src/main.ts"></script>

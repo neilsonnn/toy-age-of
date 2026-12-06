@@ -35,6 +35,7 @@ export class Hud {
   openChat() {
     if (this.chatting) return
     this.chatting = true
+    document.body.classList.add('chatting')
     this.chatForm.classList.add('on')
     this.chatIn.value = ''
     this.chatIn.focus({ preventScroll: true })
@@ -44,6 +45,7 @@ export class Hud {
   closeChat(send: boolean) {
     if (!this.chatting) return
     this.chatting = false
+    document.body.classList.remove('chatting')
     const v = this.chatIn.value
     this.chatIn.value = ''
     this.chatForm.classList.remove('on')

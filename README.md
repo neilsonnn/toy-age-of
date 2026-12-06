@@ -17,9 +17,11 @@ npm run build      # static site in dist/
   `↑/↓` always do the opposite of the current mode). On touch, the round button cycles + travels.
 - Travelling snaps the camera position and zoom linearly in 0.14 s.
 - Idle for a second and your animal wanders with its herd using the same herd AI as the NPCs.
-- Touch controls in the Age of Kings style: a minimap-diamond joystick (left half of the screen) with
-  the gold pointer as its knob, and a stone/gold command panel with the current unit's portrait and
-  name, a "next animal" command button showing that animal's icon, and a chat button.
+- Touch controls (phones/tablets only — never on desktop) in the Age of Kings style: a minimap-diamond
+  joystick (left half of the screen) with the gold pointer as its knob, a bevelled "next animal"
+  command button bottom-right and a chat button bottom-middle; the chat line opens bottom-middle,
+  above the on-screen keyboard.
+- The page is exactly `100dvw × 100dvh` with no scrolling or overscroll of any kind.
 - Point sampling everywhere (ground + sprites, no mipmaps, `image-rendering: pixelated`), matching
   the original Unity import settings.
 - Multiplayer uses serverless WebRTC (trystero, Nostr signaling) instead of Photon. The earliest
