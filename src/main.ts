@@ -75,7 +75,7 @@ async function boot() {
 
   // ------------------------------------------------------------------ animal button (portrait + name)
   // portraits are cut from the atlas pages as they stream in (south-west facing first frame)
-  const ICON = 36
+  const ICON = 26
   const iconDpr = Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)))
   const iconCache = new Map<number, HTMLCanvasElement>()
   const iconFrame = (i: number) => { const sp = W.animals[i].sprites; return sp[Math.floor(sp.length / 5)] ?? sp[0] }
