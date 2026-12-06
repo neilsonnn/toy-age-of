@@ -6,7 +6,11 @@
  *  Override with ?gutter=0.6 */
 export const GUTTER = 0
 
-export interface PanelDef { x0: number; x1: number; y0: number; y1: number; u0: number; u1: number }
+export interface PanelDef {
+  x0: number; x1: number; y0: number; y1: number; u0: number; u1: number
+  /** the painting inside the frame (view units) */
+  hx0?: number; hx1?: number; hy0?: number; hy1?: number
+}
 export interface Panel extends PanelDef {
   /** horizontal display offset for everything inside this panel */
   off: number

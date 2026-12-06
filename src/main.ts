@@ -20,8 +20,12 @@ const canvas = document.getElementById('c') as HTMLCanvasElement
 // the move joystick is touch-only (phones/tablets); buttons show everywhere
 const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches
 if (isTouch) document.body.classList.add('touch')
-/** which triptych panel the Map view frames on phones (0 = Eden, 1 = Earth, 2 = Hell) */
+/** phone Map view: the panel shown first (0 = Eden, 1 = Earth, 2 = Hell), the page-edge frame's
+ *  thickness in CSS px, and how long paging to the next panel takes */
 const MAP_PANEL = 0
+const FRAME_PX = 30
+const PAGE_SECONDS = 0.35
+document.documentElement.style.setProperty('--frame', `${FRAME_PX}px`)
 
 // no page overscroll / rubber-banding / pinch anywhere (the chat field still gets its own touches)
 const allowTouch = (e: Event) => (e.target as HTMLElement | null)?.tagName === 'INPUT'
@@ -243,6 +247,49 @@ async function boot() {
 
   // ------------------------------------------------------------------ loop
   let paintingBlend = G.local.spectating ? 1 : 0 // start already framing the painting
+  // phone Map view state: which panel, and a linear tween of (centre, px-per-unit) between panels
+  const pageFrame = document.getElementById('pageFrame')!
+  let mapPanel = Math.min(MAP_PANEL, panels.list.length - 1)
+  const mapTarget = (i: number) => {
+    const p = panels.list[i]
+    const hx0 = (p.hx0 ?? p.x0) + p.off, hx1 = (p.hx1 ?? p.x1) + p.off
+    const hy0 = p.hy0 ?? p.y0, hy1 = p.hy1 ?? p.y1
+    // cover: the painting fills the area inside the frame with no gaps
+    const s = Math.max(Math.max(1, cssW - 2 * FRAME_PX) / (hx1 - hx0), Math.max(1, cssH - 2 * FRAME_PX) / (hy1 - hy0))
+    return { x: (hx0 + hx1) / 2, y: (hy0 + hy1) / 2, s }
+  }
+  const mapCur = { ...mapTarget(mapPanel) }
+  const mapFrom = { ...mapCur }
+  let mapT = PAGE_SECONDS
+  const pager = { prev: document.getElementById('mapPrev')!, next: document.getElementById('mapNext')! }
+  const syncPager = () => {
+    pager.prev.classList.toggle('on', mapPanel > 0)
+    pager.next.classList.toggle('on', mapPanel < panels.list.length - 1)
+  }
+  const pagePanel = (d: number) => {
+    const n = Math.max(0, Math.min(panels.list.length - 1, mapPanel + d))
+    if (n === mapPanel) return
+    Object.assign(mapFrom, mapCur)
+    mapPanel = n
+    mapT = 0
+    syncPager()
+  }
+  syncPager()
+  tap('mapPrev', () => pagePanel(-1))
+  tap('mapNext', () => pagePanel(1))
+  // horizontal swipe pages too (Map view on phones only)
+  let swipe: { x: number; y: number; id: number } | null = null
+  window.addEventListener('pointerdown', (e) => {
+    if (!isTouch || !G.local.spectating || (e.target as HTMLElement).closest('button, input')) return
+    swipe = { x: e.clientX, y: e.clientY, id: e.pointerId }
+  })
+  window.addEventListener('pointerup', (e) => {
+    if (!swipe || e.pointerId !== swipe.id) return
+    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y
+    swipe = null
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) pagePanel(dx < 0 ? 1 : -1)
+  })
+  window.addEventListener('pointercancel', () => { swipe = null })
   let last = performance.now()
   const samples = new Float32Array(120)
   let ns = 0
@@ -283,22 +330,26 @@ async function boot() {
     const o = G.cam.ortho
     let fcx = panels.camX(G.cam.x), fcy = G.cam.z * Math.SQRT1_2, fhw: number, fhh: number
     if (aspect >= 1) { fhh = o; fhw = o * aspect } else { fhw = o; fhh = o / aspect }
+    // phone Map view: page between panels with a fast linear camera move
+    if (mapT < PAGE_SECONDS) mapT = Math.min(PAGE_SECONDS, mapT + dt)
+    const mt = mapTarget(mapPanel)
+    const mk = mapT / PAGE_SECONDS
+    mapCur.x = mapFrom.x + (mt.x - mapFrom.x) * mk
+    mapCur.y = mapFrom.y + (mt.y - mapFrom.y) * mk
+    mapCur.s = mapFrom.s + (mt.s - mapFrom.s) * mk
     if (paintingBlend > 0) {
-      // Map view — phones: the first panel (Eden), framed to fill the screen; desktop: the whole
-      // triptych fitted to the screen width
-      let x0: number, x1: number, y0: number, y1: number, phw: number, phh: number
+      // Map view — phones: the current panel's painting cover-fitted inside the page-edge frame;
+      // desktop: the whole triptych fitted to the screen width
+      let pcx: number, pcy: number, phw: number, phh: number
       if (isTouch) {
-        const p = panels.list[MAP_PANEL] ?? panels.list[0]
-        x0 = p.x0 + p.off; x1 = p.x1 + p.off; y0 = p.y0; y1 = p.y1
-        phh = Math.max((y1 - y0) / 2, (x1 - x0) / 2 / aspect) * 1.03
-        phw = phh * aspect
+        pcx = mapCur.x; pcy = mapCur.y
+        phw = cssW / 2 / mapCur.s; phh = cssH / 2 / mapCur.s
       } else {
         const pb = panels.bounds
-        x0 = pb.x0; x1 = pb.x1; y0 = pb.y0; y1 = pb.y1
-        phw = (x1 - x0) / 2 * 1.02
+        pcx = (pb.x0 + pb.x1) / 2; pcy = (pb.y0 + pb.y1) / 2
+        phw = (pb.x1 - pb.x0) / 2 * 1.02
         phh = phw / aspect
       }
-      const pcx = (x0 + x1) / 2, pcy = (y0 + y1) / 2
       const k = paintingBlend
       fcx += (pcx - fcx) * k; fcy += (pcy - fcy) * k; fhw += (phw - fhw) * k; fhh += (phh - fhh) * k
     }
@@ -322,11 +373,11 @@ async function boot() {
     R.noClip()
     R.cx = fcx
     R.drawOverlay(panels.borders, panels.pieces)
-    if (isTouch && paintingBlend > 0) {
-      // phone Map view: only the framed panel — fade out its neighbours (no gutter to hide them)
-      const p = panels.list[MAP_PANEL] ?? panels.list[0]
-      const a = p.x0 + p.off, b = p.x1 + p.off, B = 2000
-      R.drawSolid([[-B, -B, a + B, 0, 0, 2 * B], [b, -B, B, 0, 0, 2 * B]], R.borderColor[0], R.borderColor[1], R.borderColor[2], paintingBlend)
+    if (isTouch) {
+      const op = paintingBlend.toFixed(3)
+      if (pageFrame.style.opacity !== op) pageFrame.style.opacity = op
+      const mm = G.local.spectating
+      if (mm !== document.body.classList.contains('mapmode')) document.body.classList.toggle('mapmode', mm)
     }
     hud.update(dt, G, R, cssW, cssH, (x) => panels.offAt(x))
     requestAnimationFrame(frame)

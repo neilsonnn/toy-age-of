@@ -99,7 +99,7 @@ export interface WorldData {
   statics: StaticSprite[]
   borders: number[][]
   frameOverlay: number[]
-  panels: { x0: number; x1: number; y0: number; y1: number; u0: number; u1: number }[]
+  panels: { x0: number; x1: number; y0: number; y1: number; u0: number; u1: number; hx0?: number; hx1?: number; hy0?: number; hy1?: number }[]
   colliders: Collider[]
   herds: HerdDef[]
   villagers: { x: number; z: number }[]
