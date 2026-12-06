@@ -62,16 +62,11 @@
   #joyRing.on, #joyKnob.on { left: 0; top: 0; bottom: auto; opacity: 1; transition: none; }
   #joyRing.on { margin: 0; }
   body.chatting #joyRing, body.chatting #joyKnob { visibility: hidden; }
-  /* phone Map view: the painting's frame as a 9-slice glued to the page edges */
-  #pageFrame { position: fixed; left: 0; top: 0; width: 100vw; width: 100dvw; height: 100vh; height: 100dvh; box-sizing: border-box;
-    border-style: solid; border-width: var(--frame, 30px); border-color: transparent;
-    border-image: url(ui/frame9.webp) 120 / var(--frame, 30px) stretch; pointer-events: none; opacity: 0; display: none; }
-  body.touch #pageFrame { display: block; }
   /* panel paging arrows (Map view on phones) */
   .cmd.pager { top: 50%; margin-top: -22px; width: 30px; height: 44px; display: none; }
   body.touch.mapmode .cmd.pager.on { display: grid; }
-  #mapPrev { left: calc(var(--frame, 30px) / 2 - 15px + env(safe-area-inset-left)); }
-  #mapNext { right: calc(var(--frame, 30px) / 2 - 15px + env(safe-area-inset-right)); }
+  #mapPrev { left: calc(10px + env(safe-area-inset-left)); }
+  #mapNext { right: calc(10px + env(safe-area-inset-right)); }
   body.touch.mapmode #joyZone, body.touch.mapmode #joyRing, body.touch.mapmode #joyKnob { display: none; }
   /* the move joystick is a touch-only control */
   body:not(.touch) #joyZone, body:not(.touch) #joyRing, body:not(.touch) #joyKnob { display: none; }
@@ -107,7 +102,6 @@
 <body>
 <canvas id="c"></canvas>
 <div id="ui">
-  <div id="pageFrame"></div>
   <div id="labels"></div>
   <div id="log"></div>
   <div id="toast"></div>

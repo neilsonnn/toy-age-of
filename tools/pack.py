@@ -262,11 +262,10 @@ print('statics', len(statics), 'borders', len(borders))
 
 # frame overlay texture (downscaled)
 fr_img = Image.open(os.path.join(A, 'Art/Painting/FrameSeperated.png')).convert('RGBA')
-# the three panel frames (+ painting holes) and the 9-slice page-edge frame texture
+# the three panel frames (+ the painting rectangle inside each)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frame import panels as frame_panels, write_nine_slice
+from frame import panels as frame_panels
 panels = frame_panels(fr_img, frame_overlay)
-write_nine_slice(fr_img, PUB)
 print('panels', panels)
 fr_img = fr_img.resize((2048, 1024), Image.LANCZOS)
 fr_img.save(os.path.join(OUT, 'frame.webp'), 'WEBP', quality=82, alpha_quality=90, method=6)

@@ -20,12 +20,10 @@ const canvas = document.getElementById('c') as HTMLCanvasElement
 // the move joystick is touch-only (phones/tablets); buttons show everywhere
 const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches
 if (isTouch) document.body.classList.add('touch')
-/** phone Map view: the panel shown first (0 = Eden, 1 = Earth, 2 = Hell), the page-edge frame's
- *  thickness in CSS px, and how long paging to the next panel takes */
+/** phone Map view: the panel shown first (0 = Eden, 1 = Earth, 2 = Hell) and how long paging to the
+ *  next panel takes */
 const MAP_PANEL = 0
-const FRAME_PX = 30
 const PAGE_SECONDS = 0.35
-document.documentElement.style.setProperty('--frame', `${FRAME_PX}px`)
 
 // no page overscroll / rubber-banding / pinch anywhere (the chat field still gets its own touches)
 const allowTouch = (e: Event) => (e.target as HTMLElement | null)?.tagName === 'INPUT'
@@ -248,14 +246,13 @@ async function boot() {
   // ------------------------------------------------------------------ loop
   let paintingBlend = G.local.spectating ? 1 : 0 // start already framing the painting
   // phone Map view state: which panel, and a linear tween of (centre, px-per-unit) between panels
-  const pageFrame = document.getElementById('pageFrame')!
   let mapPanel = Math.min(MAP_PANEL, panels.list.length - 1)
   const mapTarget = (i: number) => {
     const p = panels.list[i]
     const hx0 = (p.hx0 ?? p.x0) + p.off, hx1 = (p.hx1 ?? p.x1) + p.off
     const hy0 = p.hy0 ?? p.y0, hy1 = p.hy1 ?? p.y1
-    // cover: the painting fills the area inside the frame with no gaps
-    const s = Math.max(Math.max(1, cssW - 2 * FRAME_PX) / (hx1 - hx0), Math.max(1, cssH - 2 * FRAME_PX) / (hy1 - hy0))
+    // cover: the panel's painting fills the screen edge to edge
+    const s = Math.max(Math.max(1, cssW) / (hx1 - hx0), Math.max(1, cssH) / (hy1 - hy0))
     return { x: (hx0 + hx1) / 2, y: (hy0 + hy1) / 2, s }
   }
   const mapCur = { ...mapTarget(mapPanel) }
@@ -338,7 +335,7 @@ async function boot() {
     mapCur.y = mapFrom.y + (mt.y - mapFrom.y) * mk
     mapCur.s = mapFrom.s + (mt.s - mapFrom.s) * mk
     if (paintingBlend > 0) {
-      // Map view — phones: the current panel's painting cover-fitted inside the page-edge frame;
+      // Map view — phones: the current panel's painting cover-fitted edge to edge;
       // desktop: the whole triptych fitted to the screen width
       let pcx: number, pcy: number, phw: number, phh: number
       if (isTouch) {
@@ -374,8 +371,6 @@ async function boot() {
     R.cx = fcx
     R.drawOverlay(panels.borders, panels.pieces)
     if (isTouch) {
-      const op = paintingBlend.toFixed(3)
-      if (pageFrame.style.opacity !== op) pageFrame.style.opacity = op
       const mm = G.local.spectating
       if (mm !== document.body.classList.contains('mapmode')) document.body.classList.toggle('mapmode', mm)
     }

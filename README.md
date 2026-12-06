@@ -19,10 +19,9 @@ npm run build      # static site in dist/
 - Each animal keeps its own field of view at half strength (its difference from the default camera
   view is halved), and the zoom (and the camera on a herd jump) moves linearly in 0.14 s.
 - After the last animal comes **Map**: no animal, a static view to watch the painting.
-  - Phones: the painting's frame is a 9-slice glued to the page edges (`public/ui/frame9.webp`, cut
-    by `tools/frame.py`), with one panel's painting cover-fitted inside it. Gold ‹ › arrows (or a
-    horizontal swipe) page Eden → Earth → Hell with a fast linear camera move. Tweak `MAP_PANEL`,
-    `FRAME_PX` and `PAGE_SECONDS` at the top of `src/main.ts`.
+  - Phones: one panel's painting rendered edge to edge. Gold ‹ › arrows (or a horizontal swipe)
+    page Eden → Earth → Hell with a fast linear camera move. Tweak `MAP_PANEL` and `PAGE_SECONDS` at
+    the top of `src/main.ts`.
   - Desktop: the whole triptych fitted to the screen width. Cycle again to come back as a wolf.
 - Your animal wanders with its herd (same herd AI as the NPCs) from the first frame and whenever
   you stop giving input for a second.
