@@ -90,8 +90,7 @@ export function attachJoystick(zone: HTMLElement, ring: HTMLElement, knob: HTMLE
     let dx = x - bx, dy = y - by
     const m = Math.hypot(dx, dy)
     if (m > R) { dx = (dx / m) * R; dy = (dy / m) * R }
-    const rot = m > 4 ? Math.atan2(dy, dx) * 57.2958 + 135 : 0
-    knob.style.transform = `translate3d(${bx + dx}px, ${by + dy}px, 0) translate(-50%, -50%) rotate(${rot}deg)`
+    knob.style.transform = `translate3d(${bx + dx}px, ${by + dy}px, 0) translate(-50%, -50%) rotate(45deg)`
     input.setJoystick(dx / R, -dy / R, true)
   }
   zone.addEventListener('pointerdown', (e) => {

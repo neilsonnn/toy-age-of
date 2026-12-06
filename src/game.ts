@@ -365,7 +365,7 @@ export class Game {
     this.spawnSmoke(a, false)
     this.cam.x = a.x
     this.cam.z = a.z
-    this.cam.ortho = a.def.fov * this.cam.fovMultiple
+    this.cam.ortho = this.fovOf(a)
     this.cam.zoomT = 0
     a.forceMove = true
     setTimeout(() => this.setInvincible(false), 3000)
@@ -395,6 +395,12 @@ export class Game {
       if (d < bd) { bd = d; best = h }
     }
     return best
+  }
+  /** each animal's field of view, pulled halfway toward the default camera view */
+  fovScale = 0.5
+  fovOf(a: Animal) {
+    const base = this.W.camera.fov
+    return (base + (a.def.fov - base) * this.fovScale) * this.cam.fovMultiple
   }
   /** fast, linear zoom to the local animal's field of view */
   startZoom() {
@@ -1135,7 +1141,7 @@ export class Game {
       const k = 1 - c.travelT / this.travelDuration
       c.x = c.fromX + (a.x - c.fromX) * k
       c.z = c.fromZ + (a.z - c.fromZ) * k
-      c.ortho = c.fromO + (a.def.fov * c.fovMultiple - c.fromO) * k
+      c.ortho = c.fromO + (this.fovOf(a) - c.fromO) * k
       c.zoomT = 0
       return
     }
@@ -1144,7 +1150,7 @@ export class Game {
     const d = Math.hypot(dx, dz)
     const step = d * dt * this.W.camera.moveSpeed
     if (d <= step || d < 1e-6) { c.x = a.x; c.z = a.z } else { c.x += (dx / d) * step; c.z += (dz / d) * step }
-    const target = a.def.fov * c.fovMultiple
+    const target = this.fovOf(a)
     if (c.zoomT > 0) {
       // switching animal: fast linear zoom to the new animal's field of view
       c.zoomT = Math.max(0, c.zoomT - dt)

@@ -15,16 +15,16 @@ npm run build      # static site in dist/
 - Full-window canvas, no credits or page chrome.
 - Switching animal happens in place by default; `T` (or `?teleport=1`) makes it travel to that
   animal's herd instead (`↑/↓` always do the opposite of the current mode).
-- Each animal keeps its own field of view, but the zoom (and the camera on a herd jump) moves
-  linearly in 0.14 s.
+- Each animal keeps its own field of view at half strength (its difference from the default camera
+  view is halved), and the zoom (and the camera on a herd jump) moves linearly in 0.14 s.
 - After the last animal comes **no animal**: you vanish and the camera frames the whole painting,
   static, to watch it. Cycle again to come back as a wolf.
 - Your animal wanders with its herd (same herd AI as the NPCs) from the first frame and whenever
   you stop giving input for a second.
-- On-screen controls (shown on desktop too) in the Age of Kings style: a minimap-diamond
-  joystick (left half of the screen) with the gold pointer as its knob, a bevelled "next animal"
-  command button bottom-right and a chat button bottom-middle; the chat line opens bottom-middle,
-  above the on-screen keyboard.
+- On-screen controls in the Age of Kings style: bottom-right, a button with your current animal's
+  portrait and name (press it to switch), and a "Chat" button bottom-middle; on phones/tablets only,
+  a minimap-diamond joystick with a gold diamond knob on the left half of the screen. The chat line
+  opens bottom-middle, above the on-screen keyboard.
 - The page is exactly `100dvw × 100dvh` with no scrolling or overscroll of any kind.
 - Point sampling everywhere (ground + sprites, no mipmaps, `image-rendering: pixelated`), matching
   the original Unity import settings.

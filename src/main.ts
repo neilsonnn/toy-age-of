@@ -16,6 +16,9 @@ function pick<T>(a: T[]): T { return a[Math.floor(Math.random() * a.length)] }
 
 const canvas = document.getElementById('c') as HTMLCanvasElement
 
+// the move joystick is touch-only (phones/tablets); buttons show everywhere
+if (matchMedia('(hover: none) and (pointer: coarse)').matches) document.body.classList.add('touch')
+
 // no page overscroll / rubber-banding / pinch anywhere (the chat field still gets its own touches)
 const allowTouch = (e: Event) => (e.target as HTMLElement | null)?.tagName === 'INPUT'
 document.addEventListener('touchmove', (e) => { if (!allowTouch(e)) e.preventDefault() }, { passive: false })
@@ -70,6 +73,41 @@ function queue(jobs: (() => Promise<unknown>)[], n: number) {
 async function boot() {
   const W: WorldData = await (await fetch('a/world.json')).json()
 
+  // ------------------------------------------------------------------ animal button (portrait + name)
+  // portraits are cut from the atlas pages as they stream in (south-west facing first frame)
+  const ICON = 36
+  const iconDpr = Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)))
+  const iconCache = new Map<number, HTMLCanvasElement>()
+  const iconFrame = (i: number) => { const sp = W.animals[i].sprites; return sp[Math.floor(sp.length / 5)] ?? sp[0] }
+  const iconCur = document.getElementById('iconCur') as HTMLCanvasElement
+  iconCur.width = iconCur.height = ICON * iconDpr
+  const unitName = document.getElementById('unitName')!
+  let curAnimal = 13
+  let curSpectating = false
+  const refreshButton = () => {
+    const n = W.animals[curAnimal].name
+    unitName.textContent = curSpectating ? 'None' : n[0].toUpperCase() + n.slice(1)
+    const cx = iconCur.getContext('2d')!
+    cx.clearRect(0, 0, iconCur.width, iconCur.height)
+    const src = curSpectating ? undefined : iconCache.get(curAnimal)
+    if (src) cx.drawImage(src, 0, 0)
+  }
+  const cacheIcons = (page: number, bmp: Bitmap) => {
+    W.animals.forEach((_, i) => {
+      const F = W.frames[iconFrame(i)]
+      if (!F || F[0] !== page) return
+      const c = document.createElement('canvas')
+      c.width = c.height = ICON * iconDpr
+      const cx = c.getContext('2d')!
+      const k = Math.min(1, (ICON - 2) / Math.max(F[3], F[4])) * iconDpr
+      cx.imageSmoothingEnabled = k < iconDpr // smooth only when shrinking big sprites
+      const dw = F[3] * k, dh = F[4] * k
+      cx.drawImage(bmp as CanvasImageSource, F[1], F[2], F[3], F[4], (c.width - dw) / 2, (c.height - dh) / 2, dw, dh)
+      iconCache.set(i, c)
+    })
+    refreshButton()
+  }
+
   const R = new Renderer(canvas, W)
   let savedMute = false
   try { savedMute = localStorage.getItem('ageof.muted') === '1' } catch { /* private mode */ }
@@ -88,7 +126,12 @@ async function boot() {
     sfx: (n, x, z, vol, minDist, pitch) => audio.play(n, x, z, vol, minDist, pitch),
     send: (m: NetMsg, to?: string) => net?.send(m, to),
     onChat: (a) => hud.setChat(a),
-    onAnimalChanged: () => {},
+    onAnimalChanged: (a) => {
+      if (a.kind !== Kind.Local) return
+      curAnimal = a.animal
+      curSpectating = a.spectating
+      refreshButton()
+    },
     toast: (m) => hud.log(m),
   }, name)
   G.debug = params.has('debug')
@@ -98,7 +141,7 @@ async function boot() {
   // ------------------------------------------------------------------ asset streaming
   const used = W.layers.map((L, i) => ({ L, i })).filter((x) => x.L.used)
   const pagesBy = (b: number) => W.pageBand.map((band, i) => ({ band, i })).filter((p) => p.band === b).map((p) => p.i)
-  const page = (i: number) => () => loadBitmap(`a/s${i}.webp`, { premultiplyAlpha: 'premultiply' }).then((b) => R.setPage(i, b))
+  const page = (i: number) => () => loadBitmap(`a/s${i}.webp`, { premultiplyAlpha: 'premultiply' }).then((b) => { R.setPage(i, b); cacheIcons(i, b) })
   const jobs: (() => Promise<unknown>)[] = [
     () => loadBitmap('a/ctrl.webp', { premultiplyAlpha: 'none' }).then((b) => R.setCtrl(b)),
     ...pagesBy(0).map(page),

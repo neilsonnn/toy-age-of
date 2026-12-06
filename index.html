@@ -38,7 +38,7 @@
   #chat.on { display: block; }
   #chatIn { width: min(70vw, 420px); font: 16px Georgia, serif; color: #fff; background: rgba(0,0,0,.35); border: 1.5px solid rgba(255,255,255,.9);
     border-radius: 6px; padding: 8px 12px; outline: none; caret-color: #fff; }
-  #chat { bottom: calc(max(var(--kb, 0px) + 12px, 92px) + env(safe-area-inset-bottom)); }
+  #chat { bottom: calc(max(var(--kb, 0px) + 12px, 66px) + env(safe-area-inset-bottom)); }
   /* touch controls — Age of Kings style: stone panel, gold trim, bevelled command buttons */
   :root {
     --stone: #3e362b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62 0 0 0 0 .55 0 0 0 0 .44 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -53,12 +53,16 @@
     box-shadow: var(--trim), inset 0 0 0 3px rgba(0,0,0,.35); opacity: .9; }
   #joyRing::after { content: ''; position: absolute; inset: 26px; transform: rotate(45deg); background: rgba(10,8,4,.62);
     box-shadow: inset 1px 1px 0 rgba(0,0,0,.8), inset -1px -1px 0 rgba(242,220,148,.35); }
-  #joyKnob { width: 36px; height: 36px; background: url(ui/cursor.svg) 30% 25% / contain no-repeat; filter: drop-shadow(1px 2px 1px rgba(0,0,0,.6));
-    left: calc(88px + env(safe-area-inset-left)); bottom: calc(88px + env(safe-area-inset-bottom)); transform: translate(-50%, 50%); z-index: 1; }
+  /* gold diamond knob */
+  #joyKnob { width: 20px; height: 20px; background: linear-gradient(135deg, #fbefb8 0%, #e0bd62 38%, #b48a32 62%, #6e521c 100%);
+    box-shadow: 0 0 0 1px #140e06, inset 1px 1px 0 rgba(255,250,220,.8), inset -1px -1px 0 rgba(60,40,10,.7), 2px 3px 3px rgba(0,0,0,.55);
+    left: calc(88px + env(safe-area-inset-left)); bottom: calc(88px + env(safe-area-inset-bottom)); transform: translate(-50%, 50%) rotate(45deg); z-index: 1; }
   #joyRing { opacity: .8; transition: opacity .2s; }
   #joyRing.on, #joyKnob.on { left: 0; top: 0; bottom: auto; opacity: 1; transition: none; }
   #joyRing.on { margin: 0; }
   body.chatting #joyRing, body.chatting #joyKnob { visibility: hidden; }
+  /* the move joystick is a touch-only control */
+  body:not(.touch) #joyZone, body:not(.touch) #joyRing, body:not(.touch) #joyKnob { display: none; }
   /* Age of Kings command buttons */
   .cmd { position: fixed; padding: 0; border: 0; display: grid; place-items: center; pointer-events: auto; touch-action: none;
     background: radial-gradient(circle at 50% 40%, #4a4232 0%, #2c2619 62%, #15110a 100%);
@@ -67,8 +71,14 @@
   .cmd.down { box-shadow: inset -2px -2px 0 rgba(255,238,190,.45), inset 2px 2px 0 rgba(0,0,0,.8), var(--trim); }
   .cmd.down > * { transform: translate(1px, 1px); }
   .cmd svg { filter: drop-shadow(1px 1px 0 #000); }
-  #btnNext { width: 60px; height: 60px; right: calc(22px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); }
-  #btnChat { width: 48px; height: 48px; left: 50%; margin-left: -24px; bottom: calc(26px + env(safe-area-inset-bottom)); }
+  /* current animal: portrait + name; pressing it switches to the next one */
+  #btnNext { width: 58px; height: 56px; right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
+    grid-template-rows: 36px auto; row-gap: 1px; align-content: center; }
+  #btnNext canvas { width: 36px; height: 36px; image-rendering: pixelated; pointer-events: none; }
+  #unitName { font: bold 10px Georgia, 'Times New Roman', serif; color: #f2dc94; text-shadow: 1px 1px 0 #000; line-height: 1; white-space: nowrap; pointer-events: none; }
+  #btnChat { height: 32px; padding: 0 11px 0 9px; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom));
+    display: inline-flex; align-items: center; gap: 6px; font: bold 13px Georgia, 'Times New Roman', serif; color: #f2dc94; text-shadow: 1px 1px 0 #000; }
+  #btnChat svg { width: 16px; height: 16px; }
   /* chat line, Age of Kings style */
   #chatIn { color: #fff; background: rgba(20,14,6,.78); border: 0; border-radius: 0;
     box-shadow: 0 0 0 1px var(--ink), 0 0 0 3px var(--gold), 0 0 0 4px var(--ink); }
@@ -86,8 +96,8 @@
     <div id="joyZone"></div>
     <div id="joyRing"></div>
     <div id="joyKnob"></div>
-    <button id="btnNext" class="cmd" aria-label="Next animal"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#e9d48a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 0 1-13.4 4.6"/><path d="M4.5 12a7.5 7.5 0 0 1 13.4-4.6"/><path d="M18.4 3.6v4.2h-4.2"/><path d="M5.6 20.4v-4.2h4.2"/></svg></button>
-    <button id="btnChat" class="cmd" aria-label="Chat"><svg width="28" height="28" viewBox="0 0 24 24" fill="#e9d48a" stroke="#3a2a0c" stroke-width="1.2" stroke-linejoin="round"><path d="M6 4h11.5a2.5 2.5 0 0 1 0 5H17v9a2 2 0 0 1-2 2H5.5a2.5 2.5 0 0 1 0-5H6z"/><path d="M8.5 8.5h6M8.5 11.5h6M8.5 14.5h4" fill="none" stroke="#5a4214"/></svg></button>
+    <button id="btnNext" class="cmd" aria-label="Switch animal"><canvas id="iconCur" width="36" height="36"></canvas><span id="unitName">Deer</span></button>
+    <button id="btnChat" class="cmd" aria-label="Chat"><svg viewBox="0 0 24 24" fill="#e9d48a" stroke="#3a2a0c" stroke-width="1.2" stroke-linejoin="round"><path d="M6 4h11.5a2.5 2.5 0 0 1 0 5H17v9a2 2 0 0 1-2 2H5.5a2.5 2.5 0 0 1 0-5H6z"/><path d="M8.5 8.5h6M8.5 11.5h6M8.5 14.5h4" fill="none" stroke="#5a4214"/></svg>Chat</button>
   </div>
 </div>
 <script type="module" src="/src/main.ts"></script>
