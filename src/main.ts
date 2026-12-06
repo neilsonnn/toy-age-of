@@ -93,6 +93,7 @@ async function boot() {
   const refreshButton = () => {
     const n = W.animals[curAnimal].name
     unitName.textContent = curSpectating ? 'Map' : n[0].toUpperCase() + n.slice(1)
+    iconCur.parentElement!.classList.toggle('is-map', curSpectating)
     const cx = iconCur.getContext('2d')!
     cx.clearRect(0, 0, iconCur.width, iconCur.height)
     const src = curSpectating ? undefined : iconCache.get(curAnimal)

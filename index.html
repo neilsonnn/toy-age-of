@@ -93,6 +93,11 @@
   #btnNext { width: 112px; height: 32px; padding: 0 8px 0 5px;
     display: inline-flex; align-items: center; justify-content: flex-start; gap: 5px; overflow: hidden; }
   #btnNext canvas { flex: none; width: 26px; height: 26px; image-rendering: pixelated; pointer-events: none; }
+  /* Map slot: a gold folded-map icon (same style as the chat scroll) instead of a portrait */
+  #mapIcon { flex: none; width: 16px; height: 16px; margin: 0 1px 0 4px; display: none; pointer-events: none; }
+  #btnNext.is-map canvas { display: none; }
+  #btnNext.is-map #mapIcon { display: block; }
+  #btnNext.is-map { gap: 6px; }
   #unitName { font: bold 13px Georgia, 'Times New Roman', serif; color: #f2dc94; text-shadow: 1px 1px 0 #000; line-height: 1;
     white-space: nowrap; overflow: hidden; text-overflow: clip; pointer-events: none; }
   #btnChat { height: 32px; padding: 0 11px 0 9px;
@@ -120,7 +125,7 @@
     <div id="bar">
       <button id="mapPrev" class="cmd pager" aria-label="Previous panel"><svg width="14" height="20" viewBox="0 0 14 20" fill="none" stroke="#e9d48a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5 3 10l7.5 7.5"/></svg></button>
       <button id="btnChat" class="cmd" aria-label="Chat"><svg viewBox="0 0 24 24" fill="#e9d48a" stroke="#3a2a0c" stroke-width="1.2" stroke-linejoin="round"><path d="M6 4h11.5a2.5 2.5 0 0 1 0 5H17v9a2 2 0 0 1-2 2H5.5a2.5 2.5 0 0 1 0-5H6z"/><path d="M8.5 8.5h6M8.5 11.5h6M8.5 14.5h4" fill="none" stroke="#5a4214"/></svg>Chat</button>
-      <button id="btnNext" class="cmd" aria-label="Switch animal"><canvas id="iconCur" width="26" height="26"></canvas><span id="unitName">Deer</span></button>
+      <button id="btnNext" class="cmd" aria-label="Switch animal"><canvas id="iconCur" width="26" height="26"></canvas><svg id="mapIcon" viewBox="0 0 24 24" stroke="#3a2a0c" stroke-width="1.2" stroke-linejoin="round"><path d="M3 5.5 9 3.5v15l-6 2z" fill="#e9d48a"/><path d="M9 3.5l6 2v15l-6-2z" fill="#c9a24c"/><path d="M15 5.5l6-2v15l-6 2z" fill="#e9d48a"/></svg><span id="unitName">Deer</span></button>
       <button id="mapNext" class="cmd pager" aria-label="Next panel"><svg width="14" height="20" viewBox="0 0 14 20" fill="none" stroke="#e9d48a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 2.5 11 10l-7.5 7.5"/></svg></button>
     </div>
   </div>
