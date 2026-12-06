@@ -19,7 +19,7 @@
     -webkit-tap-highlight-color: transparent; font-family: Georgia, 'Times New Roman', serif;
     cursor: url(ui/cursor.svg) 3 2, default; }
   body.black { background: #000; }
-  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
   #ui { position: fixed; inset: 0; pointer-events: none; }
   #labels .lbl { position: absolute; left: 0; top: 0; will-change: transform; display: flex; flex-direction: column; align-items: center; transform-origin: 0 0; }
   .lbl > div { transform: translateX(-50%); position: absolute; left: 0; white-space: pre; text-align: center; color: #fff;
@@ -45,24 +45,49 @@
   kbd { display: inline-block; min-width: 18px; padding: 2px 5px; border: 1.5px solid #fff; border-radius: 4px; font: 11px Georgia, serif;
     text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,.5), inset 0 0 2px rgba(0,0,0,.3); background: rgba(255,255,255,.12); }
   body.touch #hints { display: none; }
-  /* touch controls */
+  /* touch controls — Age of Kings style: stone panel, gold trim, bevelled command buttons */
+  :root {
+    --stone: #3e362b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62 0 0 0 0 .55 0 0 0 0 .44 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E");
+    --gold: #c9a24c; --gold-hi: #f2dc94; --gold-lo: #6e521c; --ink: #140e06;
+    --trim: 0 0 0 1px var(--ink), 0 0 0 3px var(--gold), 0 0 0 4px var(--gold-lo), 0 0 0 5px var(--ink), 0 4px 10px rgba(0,0,0,.55);
+  }
   #touch { display: none; }
   body.touch #touch { display: block; }
   #joyZone { position: fixed; left: 0; bottom: 0; width: 50%; height: 70%; pointer-events: auto; touch-action: none; }
   #joyRing, #joyKnob { position: fixed; pointer-events: none; }
-  #joyRing { width: 92px; height: 92px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.85);
-    box-shadow: 0 0 3px rgba(0,0,0,.45), inset 0 0 3px rgba(0,0,0,.35); left: calc(28px + env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom));
-    opacity: .55; transition: opacity .2s; }
-  #joyKnob { width: 34px; height: 34px; background: url(ui/cursor.svg) center / contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5));
-    left: calc(74px + env(safe-area-inset-left)); bottom: calc(74px + env(safe-area-inset-bottom)); transform: translate(-50%, 50%); opacity: .8; }
+  /* minimap-style diamond */
+  #joyRing { width: 96px; height: 96px; left: calc(40px + env(safe-area-inset-left)); bottom: calc(40px + env(safe-area-inset-bottom)); }
+  #joyRing::before { content: ''; position: absolute; inset: 14px; transform: rotate(45deg); background: var(--stone);
+    box-shadow: var(--trim), inset 0 0 0 3px rgba(0,0,0,.35); opacity: .9; }
+  #joyRing::after { content: ''; position: absolute; inset: 26px; transform: rotate(45deg); background: rgba(10,8,4,.62);
+    box-shadow: inset 1px 1px 0 rgba(0,0,0,.8), inset -1px -1px 0 rgba(242,220,148,.35); }
+  #joyKnob { width: 36px; height: 36px; background: url(ui/cursor.svg) 30% 25% / contain no-repeat; filter: drop-shadow(1px 2px 1px rgba(0,0,0,.6));
+    left: calc(88px + env(safe-area-inset-left)); bottom: calc(88px + env(safe-area-inset-bottom)); transform: translate(-50%, 50%); z-index: 1; }
+  #joyRing { opacity: .8; transition: opacity .2s; }
   #joyRing.on, #joyKnob.on { left: 0; top: 0; bottom: auto; opacity: 1; transition: none; }
-  .btn { position: fixed; pointer-events: auto; touch-action: none; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.9); background: rgba(0,0,0,.12);
-    box-shadow: 0 0 3px rgba(0,0,0,.45), inset 0 0 3px rgba(0,0,0,.3); display: grid; place-items: center; padding: 0; color: #fff;
-    -webkit-appearance: none; appearance: none; transition: transform .08s; }
-  .btn.down { transform: scale(1.12); background: rgba(255,255,255,.2); }
-  .btn svg { filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
-  #btnNext { width: 72px; height: 72px; right: calc(26px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); }
-  #btnChat { width: 46px; height: 46px; right: calc(104px + env(safe-area-inset-right)); bottom: calc(96px + env(safe-area-inset-bottom)); }
+  #joyRing.on { margin: 0; }
+  /* command panel */
+  #cmd { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));
+    background: var(--stone); box-shadow: var(--trim), inset 1px 1px 0 rgba(255,240,200,.25), inset -1px -1px 0 rgba(0,0,0,.5);
+    padding: 7px 9px 9px; display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto; column-gap: 8px; row-gap: 5px;
+    pointer-events: auto; touch-action: none; }
+  #unitName { grid-column: 1 / 4; font: bold 13px Georgia, 'Times New Roman', serif; color: #fff; letter-spacing: .03em;
+    text-shadow: 1px 1px 0 #000, 0 0 3px #000; line-height: 1; padding-left: 1px; }
+  #unitName small { color: var(--gold-hi); font-weight: normal; font-size: 11px; margin-left: 6px; font-style: italic; }
+  .cmd { width: 52px; height: 52px; padding: 0; border: 0; position: relative; display: grid; place-items: center;
+    background: radial-gradient(circle at 50% 40%, #46502c 0%, #273018 60%, #141a0b 100%);
+    box-shadow: inset 2px 2px 0 rgba(255,238,190,.6), inset -2px -2px 0 rgba(0,0,0,.75), 0 0 0 1px var(--ink), 0 0 0 2px var(--gold-lo);
+    -webkit-appearance: none; appearance: none; color: var(--gold-hi); }
+  .cmd canvas { width: 46px; height: 46px; image-rendering: pixelated; pointer-events: none; }
+  .cmd.down { box-shadow: inset -2px -2px 0 rgba(255,238,190,.45), inset 2px 2px 0 rgba(0,0,0,.8), 0 0 0 1px var(--ink), 0 0 0 2px var(--gold-lo); }
+  .cmd.down > * { transform: translate(1px, 1px); }
+  .cmd.portrait { background: radial-gradient(circle at 50% 40%, #5b5a46 0%, #33301f 65%, #17150c 100%);
+    box-shadow: inset 1px 1px 0 rgba(0,0,0,.8), inset -1px -1px 0 rgba(255,238,190,.35), 0 0 0 1px var(--ink), 0 0 0 2px var(--gold); }
+  .cmd .tag { position: absolute; right: 2px; bottom: 1px; font: bold 11px Georgia, serif; color: var(--gold-hi); text-shadow: 1px 1px 0 #000; }
+  .cmd svg { filter: drop-shadow(1px 1px 0 #000); }
+  /* chat line, Age of Kings style */
+  #chatIn { color: #fff; background: rgba(20,14,6,.78); border: 0; border-radius: 0;
+    box-shadow: 0 0 0 1px var(--ink), 0 0 0 3px var(--gold), 0 0 0 4px var(--ink); }
   .err { position: fixed; inset: auto 0 40% 0; text-align: center; font: 15px Georgia, serif; color: #333; }
 </style>
 </head>
@@ -83,8 +108,12 @@
     <div id="joyZone"></div>
     <div id="joyRing"></div>
     <div id="joyKnob"></div>
-    <button id="btnNext" class="btn" aria-label="Next animal"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.3 4.9"/><path d="M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.6 3.4v3.9h-3.9"/><path d="M5.4 20.6v-3.9h3.9"/></svg></button>
-    <button id="btnChat" class="btn" aria-label="Chat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v10H9l-5 4z"/></svg></button>
+    <div id="cmd">
+      <div id="unitName">Deer</div>
+      <div class="cmd portrait" aria-hidden="true"><canvas id="iconCur" width="46" height="46"></canvas></div>
+      <button id="btnNext" class="cmd" aria-label="Next animal"><canvas id="iconNext" width="46" height="46"></canvas><span class="tag">&#8635;</span></button>
+      <button id="btnChat" class="cmd" aria-label="Chat"><svg width="30" height="30" viewBox="0 0 24 24" fill="#e9d48a" stroke="#3a2a0c" stroke-width="1.2" stroke-linejoin="round"><path d="M6 4h11.5a2.5 2.5 0 0 1 0 5H17v9a2 2 0 0 1-2 2H5.5a2.5 2.5 0 0 1 0-5H6z"/><path d="M8.5 8.5h6M8.5 11.5h6M8.5 14.5h4" fill="none" stroke="#5a4214"/></svg></button>
+    </div>
   </div>
 </div>
 <script type="module" src="/src/main.ts"></script>

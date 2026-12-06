@@ -26,7 +26,9 @@ async function loadBitmap(url: string, opts: ImageBitmapOptions = {}, size?: num
       if (!size || bmp.width === size) return bmp
       const c = document.createElement('canvas')
       c.width = c.height = size
-      c.getContext('2d')!.drawImage(bmp, 0, 0, size, size)
+      const cx = c.getContext('2d')!
+      cx.imageSmoothingEnabled = false
+      cx.drawImage(bmp, 0, 0, size, size)
       return c
     } catch { /* fall through */ }
   }
@@ -36,7 +38,9 @@ async function loadBitmap(url: string, opts: ImageBitmapOptions = {}, size?: num
   if (!size || img.width === size) return img
   const c = document.createElement('canvas')
   c.width = c.height = size
-  c.getContext('2d')!.drawImage(img, 0, 0, size, size)
+  const cx = c.getContext('2d')!
+  cx.imageSmoothingEnabled = false
+  cx.drawImage(img, 0, 0, size, size)
   return c
 }
 
@@ -49,6 +53,46 @@ function queue(jobs: (() => Promise<unknown>)[], n: number) {
 
 async function boot() {
   const W: WorldData = await (await fetch('a/world.json')).json()
+
+  // ------------------------------------------------------------------ AoE-style command panel (touch)
+  // unit icons are cut from the atlas pages as they stream in (south-west facing first frame)
+  const ICON = 46
+  const iconDpr = Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)))
+  const iconCache = new Map<number, HTMLCanvasElement>()
+  const iconFrame = (i: number) => { const sp = W.animals[i].sprites; return sp[Math.floor(sp.length / 5)] ?? sp[0] }
+  const cacheIcons = (page: number, bmp: Bitmap) => {
+    W.animals.forEach((_, i) => {
+      const F = W.frames[iconFrame(i)]
+      if (!F || F[0] !== page) return
+      const c = document.createElement('canvas')
+      c.width = c.height = ICON * iconDpr
+      const cx = c.getContext('2d')!
+      const k = Math.min(1.6, (ICON - 4) / Math.max(F[3], F[4])) * iconDpr
+      cx.imageSmoothingEnabled = k < iconDpr // smooth only when shrinking big sprites; pixel-exact otherwise
+      const dw = F[3] * k, dh = F[4] * k
+      cx.drawImage(bmp as CanvasImageSource, F[1], F[2], F[3], F[4], (c.width - dw) / 2, (c.height - dh) / 2, dw, dh)
+      iconCache.set(i, c)
+    })
+    refreshPanel()
+  }
+  const iconCur = document.getElementById('iconCur') as HTMLCanvasElement
+  const iconNext = document.getElementById('iconNext') as HTMLCanvasElement
+  for (const c of [iconCur, iconNext]) c.width = c.height = ICON * iconDpr
+  const unitName = document.getElementById('unitName')!
+  const label = (i: number) => { const n = W.animals[i].name; return n[0].toUpperCase() + n.slice(1) }
+  let curAnimal = 13
+  const paint = (c: HTMLCanvasElement, i: number) => {
+    const cx = c.getContext('2d')!
+    cx.clearRect(0, 0, c.width, c.height)
+    const src = iconCache.get(i)
+    if (src) cx.drawImage(src, 0, 0)
+  }
+  function refreshPanel() {
+    const next = (curAnimal + 1) % W.animals.length
+    unitName.innerHTML = `${label(curAnimal)}<small>\u2192 ${label(next)}</small>`
+    paint(iconCur, curAnimal)
+    paint(iconNext, next)
+  }
   const R = new Renderer(canvas, W)
   let savedMute = false
   try { savedMute = localStorage.getItem('ageof.muted') === '1' } catch { /* private mode */ }
@@ -66,7 +110,7 @@ async function boot() {
     sfx: (n, x, z, vol, minDist, pitch) => audio.play(n, x, z, vol, minDist, pitch),
     send: (m: NetMsg, to?: string) => net?.send(m, to),
     onChat: (a) => hud.setChat(a),
-    onAnimalChanged: () => {},
+    onAnimalChanged: (a) => { if (a.kind === Kind.Local) { curAnimal = a.animal; refreshPanel() } },
     toast: (m) => hud.log(m),
   }, name)
   G.debug = params.has('debug')
@@ -76,11 +120,11 @@ async function boot() {
   // ------------------------------------------------------------------ asset streaming
   const used = W.layers.map((L, i) => ({ L, i })).filter((x) => x.L.used)
   const pagesBy = (b: number) => W.pageBand.map((band, i) => ({ band, i })).filter((p) => p.band === b).map((p) => p.i)
-  const page = (i: number) => () => loadBitmap(`a/s${i}.webp`, { premultiplyAlpha: 'premultiply' }).then((b) => R.setPage(i, b))
+  const page = (i: number) => () => loadBitmap(`a/s${i}.webp`, { premultiplyAlpha: 'premultiply' }).then((b) => { R.setPage(i, b); if (isTouch) cacheIcons(i, b) })
   const jobs: (() => Promise<unknown>)[] = [
     () => loadBitmap('a/ctrl.webp', { premultiplyAlpha: 'none' }).then((b) => R.setCtrl(b)),
     ...pagesBy(0).map(page),
-    ...used.map(({ L, i }) => () => loadBitmap(`a/${L.small}`, { resizeWidth: 512, resizeHeight: 512, resizeQuality: 'medium' }, 512).then((b) => { if (!R.layerLoaded[i]) R.setLayer(i, b) })),
+    ...used.map(({ L, i }) => () => loadBitmap(`a/${L.small}`, { resizeWidth: 512, resizeHeight: 512, resizeQuality: 'pixelated' }, 512).then((b) => { if (!R.layerLoaded[i]) R.setLayer(i, b) })),
     () => loadBitmap('a/frame.webp', { premultiplyAlpha: 'premultiply' }).then((b) => R.setFrame(b)),
     ...pagesBy(1).map(page),
     ...used.map(({ L, i }) => () => loadBitmap(`a/${L.file}`, {}, 512).then((b) => R.setLayer(i, b))),
@@ -230,7 +274,7 @@ async function boot() {
   document.body.classList.add('ready')
 
   // dev hooks
-  ;(window as unknown as Record<string, unknown>).__game = { G, R, W, sprites, Kind, VILLAGER_ANIMAL }
+  ;(window as unknown as Record<string, unknown>).__game = { G, R, W, sprites, Kind, VILLAGER_ANIMAL, audio, get net() { return net } }
 }
 
 boot().catch((e) => {

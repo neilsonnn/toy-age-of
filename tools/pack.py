@@ -409,8 +409,8 @@ for li, L in enumerate(layer_table):
     L['mean'] = [round(float(v) / 255, 4) for v in np.asarray(im).reshape(-1, 3).mean(0)]
     L['used'] = bool(usage[li] > 0)
     if L['used']:
-        im.save(os.path.join(OUT, f't{li}.webp'), 'WEBP', quality=55, method=6)
-        im.resize((256, 256), Image.LANCZOS).save(os.path.join(OUT, f't{li}s.webp'), 'WEBP', quality=70, method=6)
+        im.save(os.path.join(OUT, f't{li}.webp'), 'WEBP', quality=90, method=6)
+        im.resize((256, 256), Image.NEAREST).save(os.path.join(OUT, f't{li}s.webp'), 'WEBP', quality=70, method=6)
         L['file'] = f't{li}.webp'
         L['small'] = f't{li}s.webp'
         print('layer', li, L['path'], 'usage', int(usage[li]), os.path.getsize(os.path.join(OUT, f't{li}.webp')) // 1024, 'KB',

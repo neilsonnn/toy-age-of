@@ -71,7 +71,6 @@ out vec4 o;
 void main() {
   vec2 cuv = vec2(v_t.x, 1.0 - v_t.y);
   vec2 local = v_t * u_size;
-  vec2 dx = dFdx(local), dy = dFdy(local);
   vec3 col = vec3(0.0);
   float wsum = 0.0;
   for (int s = 0; s < 4; s++) {
@@ -83,7 +82,7 @@ void main() {
       if (wi > 0.004 && li >= 0) {
         vec2 tile = u_tile[li];
         vec3 tc = u_loaded[li] > 0.5
-          ? textureGrad(u_layers, vec3(local / tile, float(li)), dx / tile, dy / tile).rgb
+          ? texture(u_layers, vec3(local / tile, float(li))).rgb
           : u_mean[li];
         col += wi * tc;
         wsum += wi;
@@ -133,8 +132,6 @@ export class Renderer {
   private frameTex: WebGLTexture | null = null
   pageLoaded: Uint8Array
   layerLoaded = new Float32Array(16)
-  private mipDirty = false
-  private layerMipDirty = false
   /** camera: center (view space) + half extents */
   cx = 0
   cy = 0
@@ -180,12 +177,12 @@ export class Renderer {
     this.pageLoaded = new Uint8Array(world.pages)
     this.atlas = gl.createTexture()!
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.atlas)
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 4, gl.RGBA8, PAGE, PAGE, world.pages)
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, PAGE, PAGE, world.pages)
+    // point sampling, no mipmaps — same import settings as the original Unity project
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAX_LEVEL, 3)
     // clear all pages to transparent so unloaded pages sample nothing
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
   }
@@ -197,7 +194,6 @@ export class Renderer {
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, PAGE, PAGE, 1, gl.RGBA, gl.UNSIGNED_BYTE, img as TexImageSource)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
     this.pageLoaded[i] = 1
-    this.mipDirty = true
   }
 
   setCtrl(img: Bitmap) {
@@ -226,16 +222,16 @@ export class Renderer {
     if (!this.layers) {
       this.layers = gl.createTexture()!
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.layers)
-      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, 512, 512, Math.max(1, this.world.layers.length))
-      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+      gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, 512, 512, Math.max(1, this.world.layers.length))
+      // ground is point-sampled: 100% sharp texels, no bilinear, no mipmaps
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT)
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT)
     }
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.layers)
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, 512, 512, 1, gl.RGBA, gl.UNSIGNED_BYTE, img as TexImageSource)
     this.layerLoaded[i] = 1
-    this.layerMipDirty = true
   }
 
   setFrame(img: Bitmap) {
@@ -265,16 +261,6 @@ export class Renderer {
 
   begin() {
     const gl = this.gl
-    if (this.mipDirty) {
-      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.atlas)
-      gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
-      this.mipDirty = false
-    }
-    if (this.layerMipDirty && this.layers) {
-      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.layers)
-      gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
-      this.layerMipDirty = false
-    }
     gl.viewport(0, 0, this.canvas.width, this.canvas.height)
     gl.clearColor(this.bg[0], this.bg[1], this.bg[2], 1)
     gl.clear(gl.COLOR_BUFFER_BIT)

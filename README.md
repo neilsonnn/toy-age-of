@@ -17,7 +17,11 @@ npm run build      # static site in dist/
   `↑/↓` always do the opposite of the current mode). On touch, the round button cycles + travels.
 - Travelling snaps the camera position and zoom linearly in 0.14 s.
 - Idle for a second and your animal wanders with its herd using the same herd AI as the NPCs.
-- Touch controls: floating joystick (left half of the screen), cycle button, chat button.
+- Touch controls in the Age of Kings style: a minimap-diamond joystick (left half of the screen) with
+  the gold pointer as its knob, and a stone/gold command panel with the current unit's portrait and
+  name, a "next animal" command button showing that animal's icon, and a chat button.
+- Point sampling everywhere (ground + sprites, no mipmaps, `image-rendering: pixelated`), matching
+  the original Unity import settings.
 - Multiplayer uses serverless WebRTC (trystero, Nostr signaling) instead of Photon. The earliest
   player in the room acts as Photon's master client (villagers, herds, kills, corpses).
 
