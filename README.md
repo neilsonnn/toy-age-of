@@ -11,14 +11,15 @@ npm run build      # static site in dist/
 
 ## What changed from the Unity version
 
-- Starts straight into the world as a deer: no name prompt, no fullscreen gate, no zoom/dither intro.
+- Starts straight into the world on the **Map** slot (the whole painting framed, no animal): no name
+  prompt, no fullscreen gate, no zoom/dither intro. Press the animal button to come in as a wolf.
 - Full-window canvas, no credits or page chrome.
 - Switching animal happens in place by default; `T` (or `?teleport=1`) makes it travel to that
   animal's herd instead (`↑/↓` always do the opposite of the current mode).
 - Each animal keeps its own field of view at half strength (its difference from the default camera
   view is halved), and the zoom (and the camera on a herd jump) moves linearly in 0.14 s.
-- After the last animal comes **no animal**: you vanish and the camera frames the whole painting,
-  static, to watch it. Cycle again to come back as a wolf.
+- After the last animal comes **Map**: no animal, the camera frames the whole painting, static, to
+  watch it. Cycle again to come back as a wolf.
 - Your animal wanders with its herd (same herd AI as the NPCs) from the first frame and whenever
   you stop giving input for a second.
 - On-screen controls in the Age of Kings style (1px gold border, small hard drop shadow): bottom-right,
@@ -37,7 +38,7 @@ npm run build      # static site in dist/
 | Key | Action |
 | --- | --- |
 | `W A S D` | move |
-| `← →` | transform (in place; travels to the herd when travel mode is on) — the slot after the last animal is "no animal" |
+| `← →` | transform (in place; travels to the herd when travel mode is on) — the slot after the last animal is "Map" |
 | `T` | toggle travel mode |
 | `Enter` / `Space` | chat |
 | `M` | mute (remembered) · `F` fullscreen |

@@ -369,6 +369,8 @@ export class Game {
     this.cam.zoomT = 0
     a.forceMove = true
     setTimeout(() => this.setInvincible(false), 3000)
+    // start on the Map slot: no animal, the whole painting framed; the animal button brings in a wolf
+    this.setSpectating(a, true)
   }
 
   setInvincible(v: boolean) {

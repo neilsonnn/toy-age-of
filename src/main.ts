@@ -86,7 +86,7 @@ async function boot() {
   let curSpectating = false
   const refreshButton = () => {
     const n = W.animals[curAnimal].name
-    unitName.textContent = curSpectating ? 'None' : n[0].toUpperCase() + n.slice(1)
+    unitName.textContent = curSpectating ? 'Map' : n[0].toUpperCase() + n.slice(1)
     const cx = iconCur.getContext('2d')!
     cx.clearRect(0, 0, iconCur.width, iconCur.height)
     const src = curSpectating ? undefined : iconCache.get(curAnimal)
@@ -234,7 +234,7 @@ async function boot() {
   if (!params.has('offline')) setTimeout(() => void connect(), 600)
 
   // ------------------------------------------------------------------ loop
-  let paintingBlend = 0
+  let paintingBlend = G.local.spectating ? 1 : 0 // start already framing the painting
   let last = performance.now()
   const samples = new Float32Array(120)
   let ns = 0
