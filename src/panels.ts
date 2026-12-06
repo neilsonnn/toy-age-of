@@ -4,7 +4,7 @@
 
 /** Width of the white gutter between panels, in world units (the original painting has ~1.15).
  *  Override with ?gutter=0.6 */
-export const GUTTER = 0.25
+export const GUTTER = 0
 
 export interface PanelDef { x0: number; x1: number; y0: number; y1: number; u0: number; u1: number }
 export interface Panel extends PanelDef {

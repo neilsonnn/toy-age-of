@@ -322,6 +322,12 @@ async function boot() {
     R.noClip()
     R.cx = fcx
     R.drawOverlay(panels.borders, panels.pieces)
+    if (isTouch && paintingBlend > 0) {
+      // phone Map view: only the framed panel — fade out its neighbours (no gutter to hide them)
+      const p = panels.list[MAP_PANEL] ?? panels.list[0]
+      const a = p.x0 + p.off, b = p.x1 + p.off, B = 2000
+      R.drawSolid([[-B, -B, a + B, 0, 0, 2 * B], [b, -B, B, 0, 0, 2 * B]], R.borderColor[0], R.borderColor[1], R.borderColor[2], paintingBlend)
+    }
     hud.update(dt, G, R, cssW, cssH, (x) => panels.offAt(x))
     requestAnimationFrame(frame)
   }

@@ -46,8 +46,8 @@ npm run build      # static site in dist/
 | `Alt+C` | lock camera on the whole painting |
 | `Alt+O` | go offline/online · `Alt+B` black background · `Alt+-/=` zoom |
 
-The side panels of the triptych are slid toward the centre so the white gutters are narrow:
-`GUTTER` in `src/panels.ts` (default `0.25` world units; the original painting is ≈ `1.15`), or try
+The side panels of the triptych are slid toward the centre so there's no white gutter between frames:
+`GUTTER` in `src/panels.ts` (default `0` — frames touch; the original painting is ≈ `1.15`), or try
 values live with `?gutter=0.6`. It's render-only — each panel is a walled-off part of the world, so
 gameplay coordinates never change.
 

@@ -347,6 +347,28 @@ export class Renderer {
     this.gl.disable(this.gl.SCISSOR_TEST)
   }
 
+  /** solid-colour quads (view space) with alpha, e.g. to mask the neighbours of a framed panel */
+  drawSolid(quads: number[][], r: number, g: number, b: number, a: number) {
+    if (!quads.length || a <= 0) return
+    const gl = this.gl
+    gl.enable(gl.BLEND)
+    gl.useProgram(this.overlay)
+    this.camUniform(this.ou.u_cam)
+    gl.bindVertexArray(this.vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buf)
+    const col = packColor(r, g, b, a)
+    quads.forEach((q, n) => {
+      const o = n * STRIDE
+      for (let k = 0; k < 6; k++) this.ov[o + k] = q[k]
+      this.ov[o + 6] = 0; this.ov[o + 7] = 0; this.ov[o + 8] = 0; this.ov[o + 9] = 0; this.ov[o + 10] = 1; this.ov[o + 11] = 1
+      this.ovU[o + 12] = col
+    })
+    gl.uniform1f(this.ou.u_solid, 1)
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.ov, 0, quads.length * STRIDE)
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, quads.length)
+    gl.bindVertexArray(null)
+  }
+
   /** gutters/surroundings (solid) + the painting frame pieces (sorting order 500, always on top) */
   drawOverlay(borders: number[][], pieces: { q: number[]; u0: number; u1: number; vt: number; vb: number }[]) {
     const gl = this.gl
