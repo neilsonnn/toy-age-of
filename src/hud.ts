@@ -16,7 +16,9 @@ export class Hud {
   private toastT = 0
   private logT = 0
 
-  constructor(private onSend: (msg: string) => void, private onChatToggle: (open: boolean) => void) {
+  constructor(private onSend: (msg: string) => void, private onChatToggle: (open: boolean) => void, onType: () => void = () => {}) {
+    // like the original's TMP_InputField onValueChanged → AOUI.PlayArrow: a sound on every character change
+    this.chatIn.addEventListener('input', () => onType())
     this.chatForm.addEventListener('submit', (e) => {
       e.preventDefault()
       this.closeChat(true)

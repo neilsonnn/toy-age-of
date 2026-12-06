@@ -78,6 +78,22 @@ export class Audio {
     for (const n of names) if (n) void this.load(n)
   }
 
+  /** non-positional UI sound with a random pitch in [lo, hi] */
+  playUi(name: string | null, vol = 1, lo = 0.9, hi = 1.1) {
+    if (!name || !this.ctx || !this.master || this.muted) return
+    const ctx = this.ctx, master = this.master
+    void this.load(name).then((buf) => {
+      if (!buf) return
+      const src = ctx.createBufferSource()
+      src.buffer = buf
+      src.playbackRate.value = lo + Math.random() * (hi - lo)
+      const g = ctx.createGain()
+      g.gain.value = vol
+      src.connect(g).connect(master)
+      src.start()
+    })
+  }
+
   play(name: string | null, x: number, z: number, vol = 1, minDist = 0.25, pitch = true) {
     if (!name || !this.ctx || !this.master || this.muted) return
     const dx = x - this.listenerX, dz = z - this.listenerZ

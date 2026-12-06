@@ -127,6 +127,7 @@ async function boot() {
   const hud = new Hud(
     (msg) => G.sendChat(msg),
     (open) => { if (open) input.clear() },
+    () => { const a = W.audio.arrows; audio.playUi(a[Math.floor(Math.random() * a.length)]) },
   )
 
   const G: Game = new Game(W, {
@@ -135,6 +136,8 @@ async function boot() {
     onChat: (a) => hud.setChat(a),
     onAnimalChanged: (a) => {
       if (a.kind !== Kind.Local) return
+      // entering the Map view: a random bird song (the original's menu birds, pitch 0.95–1.1)
+      if (a.spectating && !curSpectating) { const b = W.audio.birds; audio.playUi(b[Math.floor(Math.random() * b.length)], 1, 0.95, 1.1) }
       curAnimal = a.animal
       curSpectating = a.spectating
       refreshButton()
