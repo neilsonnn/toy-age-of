@@ -116,9 +116,9 @@ async function boot() {
   }
 
   const R = new Renderer(canvas, W)
-  let savedMute = false
-  try { savedMute = localStorage.getItem('ageof.muted') === '1' } catch { /* private mode */ }
-  const audio = new Audio(W.audio.ost, params.has('mute') || savedMute)
+  // mute only for this page load: ?mute or the M key (an older build remembered it — clear that)
+  try { localStorage.removeItem('ageof.muted') } catch { /* private mode */ }
+  const audio = new Audio(W.audio.ost, params.has('mute'))
   const input = new Input()
   let net: Net | null = null
   // default: transform in place; T (or ?teleport=1) switches to travelling to the animal's herd

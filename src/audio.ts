@@ -56,7 +56,6 @@ export class Audio {
     if (this.master) this.master.gain.value = this.muted ? 0 : 1
     if (this.muted) this.ost?.pause()
     else if (this.unlocked) this.startOst()
-    try { localStorage.setItem('ageof.muted', this.muted ? '1' : '0') } catch { /* private mode */ }
     return this.muted
   }
 
