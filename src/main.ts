@@ -7,6 +7,7 @@ import { Hud } from './hud'
 import { Net } from './net'
 import type { WorldData } from './types'
 import { VILLAGER_ANIMAL } from './types'
+import { GUTTER, Panels } from './panels'
 
 const params = new URLSearchParams(location.search)
 const NAMES = ['Gentle', 'Curious', 'Wild', 'Quiet', 'Merry', 'Sleepy', 'Brave', 'Lost', 'Wandering', 'Earthly', 'Shy', 'Bold']
@@ -137,6 +138,10 @@ async function boot() {
   G.debug = params.has('debug')
   G.autoplay = params.has('autoplay')
   const sprites = new SpriteList(W)
+  // triptych panels slid together: ?gutter=<world units> overrides GUTTER (original painting ≈ 1.15)
+  const gutterParam = Number(params.get('gutter'))
+  const panelDefs = W.panels?.length ? W.panels : [{ x0: -1e4, x1: 1e4, y0: -1e4, y1: 1e4, u0: 0, u1: 1 }]
+  const panels = new Panels(panelDefs, W.frameOverlay, params.has('gutter') && Number.isFinite(gutterParam) ? gutterParam : GUTTER)
 
   // ------------------------------------------------------------------ asset streaming
   const used = W.layers.map((L, i) => ({ L, i })).filter((x) => x.L.used)
@@ -273,25 +278,38 @@ async function boot() {
     const fit = G.cam.locked || G.local.spectating
     paintingBlend = fit ? Math.min(1, paintingBlend + dt / G.travelDuration) : Math.max(0, paintingBlend - dt / G.travelDuration)
     const o = G.cam.ortho
-    let fcx = G.cam.x, fcy = G.cam.z * Math.SQRT1_2, fhw: number, fhh: number
+    let fcx = panels.camX(G.cam.x), fcy = G.cam.z * Math.SQRT1_2, fhw: number, fhh: number
     if (aspect >= 1) { fhh = o; fhw = o * aspect } else { fhw = o; fhh = o / aspect }
     if (paintingBlend > 0) {
-      const q = W.frameOverlay
-      const minx = q[0], maxx = q[0] + q[2], miny = q[1], maxy = q[1] + q[5]
-      const pcx = (minx + maxx) / 2, pcy = (miny + maxy) / 2
+      const pb = panels.bounds
+      const pcx = (pb.x0 + pb.x1) / 2, pcy = (pb.y0 + pb.y1) / 2
       // fit the painting to the screen height (wide paintings run off the sides on narrow screens)
-      const phh = (maxy - miny) / 2 * 1.02
+      const phh = (pb.y1 - pb.y0) / 2 * 1.04
       const phw = phh * aspect
       const k = paintingBlend
       fcx += (pcx - fcx) * k; fcy += (pcy - fcy) * k; fhw += (phw - fhw) * k; fhh += (phh - fhh) * k
     }
     R.cx = fcx; R.cy = fcy; R.hw = fhw; R.hh = fhh
-    sprites.build(R, G)
     R.begin()
-    R.drawTerrains(W.terrains)
-    R.drawSprites(sprites.out, sprites.count)
-    R.drawOverlay(W.borders, W.frameOverlay)
-    hud.update(dt, G, R, cssW, cssH)
+    // each triptych panel: shift the camera by the panel's offset and clip to its frame
+    const cw = R.canvas.width, ch = R.canvas.height
+    let first = true
+    for (const p of panels.list) {
+      const dx0 = p.x0 + p.off, dx1 = p.x1 + p.off
+      if (dx1 < fcx - fhw || dx0 > fcx + fhw || p.y1 < fcy - fhh || p.y0 > fcy + fhh) continue
+      const sx0 = Math.floor(((dx0 - fcx) / fhw * 0.5 + 0.5) * cw), sx1 = Math.ceil(((dx1 - fcx) / fhw * 0.5 + 0.5) * cw)
+      const sy0 = Math.floor(((p.y0 - fcy) / fhh * 0.5 + 0.5) * ch), sy1 = Math.ceil(((p.y1 - fcy) / fhh * 0.5 + 0.5) * ch)
+      R.clip(sx0, sy0, sx1 - sx0, sy1 - sy0)
+      R.cx = fcx - p.off
+      sprites.build(R, G, p.x0, p.x1, first)
+      first = false
+      R.drawTerrains(W.terrains)
+      R.drawSprites(sprites.out, sprites.count)
+    }
+    R.noClip()
+    R.cx = fcx
+    R.drawOverlay(panels.borders, panels.pieces)
+    hud.update(dt, G, R, cssW, cssH, (x) => panels.offAt(x))
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)

@@ -262,6 +262,27 @@ print('statics', len(statics), 'borders', len(borders))
 
 # frame overlay texture (downscaled)
 fr_img = Image.open(os.path.join(A, 'Art/Painting/FrameSeperated.png')).convert('RGBA')
+# the three panel frames: column ranges that aren't pure white/transparent gutter, in view space
+_fa = np.asarray(fr_img).astype(int)
+_bg = ((_fa[:, :, 0] > 235) & (_fa[:, :, 1] > 235) & (_fa[:, :, 2] > 235)) | (_fa[:, :, 3] < 20)
+_colbg = _bg.all(0)
+_FH, _FW = _bg.shape
+panels = []
+_x = 0
+while _x < _FW:
+    if not _colbg[_x]:
+        _s = _x
+        while _x < _FW and not _colbg[_x]:
+            _x += 1
+        _rows = np.nonzero((~_bg[:, _s:_x]).any(1))[0]
+        fq = frame_overlay
+        panels.append({
+            'x0': round(fq[0] + _s / _FW * fq[2], 4), 'x1': round(fq[0] + _x / _FW * fq[2], 4),
+            'y0': round(fq[1] + (1 - (_rows.max() + 1) / _FH) * fq[5], 4), 'y1': round(fq[1] + (1 - _rows.min() / _FH) * fq[5], 4),
+            'u0': round(_s / _FW, 5), 'u1': round(_x / _FW, 5),
+        })
+    _x += 1
+print('panels', panels)
 fr_img = fr_img.resize((2048, 1024), Image.LANCZOS)
 fr_img.save(os.path.join(OUT, 'frame.webp'), 'WEBP', quality=82, alpha_quality=90, method=6)
 print('frame.webp', os.path.getsize(os.path.join(OUT, 'frame.webp')) // 1024, 'KB')
@@ -473,6 +494,7 @@ world = {
     'statics': statics,
     'borders': borders,
     'frameOverlay': frame_overlay,
+    'panels': panels,
     'colliders': cols,
     'herds': scene['herds'],
     'villagers': scene['villagers'],

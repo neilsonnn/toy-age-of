@@ -93,7 +93,7 @@ export class Hud {
     l.chat.style.display = a.messages.length ? '' : 'none'
   }
 
-  update(dt: number, G: Game, R: Renderer, cssW: number, cssH: number) {
+  update(dt: number, G: Game, R: Renderer, cssW: number, cssH: number, offAt: (x: number) => number = () => 0) {
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) this.toastEl.classList.remove('on') }
     if (this.logT > 0) { this.logT -= dt; if (this.logT <= 0) this.logEl.classList.remove('on') }
     // labels
@@ -114,7 +114,7 @@ export class Hud {
       }
       const F = a.anim.frame >= 0 ? G.W.frames[a.anim.frame] : null
       const top = F ? F[8] : 0.4
-      const vx = a.x + a.ox
+      const vx = a.x + a.ox + offAt(a.x)
       const vy = viewY(a.oy, a.z + a.oz) + top
       const sx = ((vx - R.cx) / R.hw) * 0.5 * cssW + cssW * 0.5
       const sy = cssH * 0.5 - ((vy - R.cy) / R.hh) * 0.5 * cssH

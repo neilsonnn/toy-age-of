@@ -337,7 +337,18 @@ export class Renderer {
   private ov = new Float32Array(STRIDE * 32)
   private ovU = new Uint32Array(this.ov.buffer)
   /** painting frame + white borders (sorting order 500, always on top) */
-  drawOverlay(borders: number[][], frameQuad: number[] | null) {
+  /** clip subsequent draws to a canvas-pixel rect (origin bottom-left) */
+  clip(x: number, y: number, w: number, h: number) {
+    const gl = this.gl
+    gl.enable(gl.SCISSOR_TEST)
+    gl.scissor(x, y, Math.max(0, w), Math.max(0, h))
+  }
+  noClip() {
+    this.gl.disable(this.gl.SCISSOR_TEST)
+  }
+
+  /** gutters/surroundings (solid) + the painting frame pieces (sorting order 500, always on top) */
+  drawOverlay(borders: number[][], pieces: { q: number[]; u0: number; u1: number; vt: number; vb: number }[]) {
     const gl = this.gl
     gl.enable(gl.BLEND)
     gl.useProgram(this.overlay)
@@ -345,32 +356,29 @@ export class Renderer {
     gl.bindVertexArray(this.vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buf)
     const [r, g, b] = this.borderColor
-    const col = packColor(r, g, b, 1)
-    let n = 0
-    for (const q of borders) {
+    const write = (n: number, q: number[], u0: number, vb: number, u1: number, vt: number, col: number) => {
       const o = n * STRIDE
       this.ov[o] = q[0]; this.ov[o + 1] = q[1]; this.ov[o + 2] = q[2]; this.ov[o + 3] = q[3]
       this.ov[o + 4] = q[4]; this.ov[o + 5] = q[5]; this.ov[o + 6] = 0; this.ov[o + 7] = 0
-      this.ov[o + 8] = 0; this.ov[o + 9] = 0; this.ov[o + 10] = 1; this.ov[o + 11] = 1
+      this.ov[o + 8] = u0; this.ov[o + 9] = vb; this.ov[o + 10] = u1; this.ov[o + 11] = vt
       this.ovU[o + 12] = col
-      n++
     }
+    const col = packColor(r, g, b, 1)
+    let n = 0
+    for (const q of borders) write(n++, q, 0, 0, 1, 1, col)
     gl.uniform1f(this.ou.u_solid, 1)
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.ov, 0, n * STRIDE)
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n)
-    if (frameQuad && this.frameTex) {
-      const q = frameQuad
-      const o = 0
-      this.ov[o] = q[0]; this.ov[o + 1] = q[1]; this.ov[o + 2] = q[2]; this.ov[o + 3] = q[3]
-      this.ov[o + 4] = q[4]; this.ov[o + 5] = q[5]; this.ov[o + 6] = 0; this.ov[o + 7] = 0
-      this.ov[o + 8] = 0; this.ov[o + 9] = 1; this.ov[o + 10] = 1; this.ov[o + 11] = 0
-      this.ovU[o + 12] = packColor(1, 1, 1, 1)
+    if (this.frameTex && pieces.length) {
+      const white = packColor(1, 1, 1, 1)
+      n = 0
+      for (const p of pieces) write(n++, p.q, p.u0, p.vb, p.u1, p.vt, white)
       gl.uniform1f(this.ou.u_solid, 0)
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, this.frameTex)
       gl.uniform1i(this.ou.u_tex, 0)
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.ov, 0, STRIDE)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1)
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.ov, 0, n * STRIDE)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n)
     }
     gl.bindVertexArray(null)
   }

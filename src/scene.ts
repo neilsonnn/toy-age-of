@@ -121,13 +121,14 @@ export class SpriteList {
     return F ? (F[6] + F[8]) * 0.5 : 0
   }
 
-  build(R: Renderer, G: Game) {
-    this.l = R.cx - R.hw - 0.5
-    this.r = R.cx + R.hw + 0.5
+  /** clipX0/clipX1: optional world-x window (one triptych panel); animate once per frame */
+  build(R: Renderer, G: Game, clipX0 = -Infinity, clipX1 = Infinity, animate = true) {
+    this.l = Math.max(R.cx - R.hw, clipX0) - 0.5
+    this.r = Math.min(R.cx + R.hw, clipX1) + 0.5
     this.b = R.cy - R.hh - 0.5
     this.t = R.cy + R.hh + 0.5
     this.n = 0
-    this.animateStatics(G.time)
+    if (animate) this.animateStatics(G.time)
     // corpses (order -10000)
     for (const c of G.corpses.values()) {
       if (c.frame < 0) continue
