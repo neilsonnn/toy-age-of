@@ -24,6 +24,8 @@ if (isTouch) document.body.classList.add('touch')
  *  next panel takes */
 const MAP_PANEL = 0
 const PAGE_SECONDS = 0.35
+/** desktop Map view: white space around the painting, as a fraction of the window (min 64px) */
+const DESK_PAD = 0.1
 
 // no page overscroll / rubber-banding / pinch anywhere (the chat field still gets its own touches)
 const allowTouch = (e: Event) => (e.target as HTMLElement | null)?.tagName === 'INPUT'
@@ -119,6 +121,13 @@ async function boot() {
   // mute only for this page load: ?mute or the M key (an older build remembered it — clear that)
   try { localStorage.removeItem('ageof.muted') } catch { /* private mode */ }
   const audio = new Audio(W.audio.ost, params.has('mute'))
+  let booted = false
+  /** a random bird song (the original's menu birds, pitch 0.95–1.1) */
+  const birdSong = () => { const b = W.audio.birds; audio.playUi(b[Math.floor(Math.random() * b.length)], 1, 0.95, 1.1) }
+  /** a random arrow sound (the original's UI/typing sound, pitch 0.9–1.1) */
+  const arrowSound = () => { const a = W.audio.arrows; audio.playUi(a[Math.floor(Math.random() * a.length)]) }
+  // a bird song as the page opens (as soon as the browser allows sound: on load, or the first tap)
+  audio.whenReady(birdSong)
   const input = new Input()
   let net: Net | null = null
   // default: transform in place; T (or ?teleport=1) switches to travelling to the animal's herd
@@ -127,7 +136,7 @@ async function boot() {
   const hud = new Hud(
     (msg) => G.sendChat(msg),
     (open) => { if (open) input.clear() },
-    () => { const a = W.audio.arrows; audio.playUi(a[Math.floor(Math.random() * a.length)]) },
+    arrowSound,
   )
 
   const G: Game = new Game(W, {
@@ -137,13 +146,15 @@ async function boot() {
     onAnimalChanged: (a) => {
       if (a.kind !== Kind.Local) return
       // entering the Map view: a random bird song (the original's menu birds, pitch 0.95–1.1)
-      if (a.spectating && !curSpectating) { const b = W.audio.birds; audio.playUi(b[Math.floor(Math.random() * b.length)], 1, 0.95, 1.1) }
+      // (not for the game's own start-on-Map step — the page-load bird covers that)
+      if (booted && a.spectating && !curSpectating) birdSong()
       curAnimal = a.animal
       curSpectating = a.spectating
       refreshButton()
     },
     toast: (m) => hud.log(m),
   }, name)
+  booted = true
   G.debug = params.has('debug')
   G.autoplay = params.has('autoplay')
   const sprites = new SpriteList(W)
@@ -156,16 +167,31 @@ async function boot() {
   const used = W.layers.map((L, i) => ({ L, i })).filter((x) => x.L.used)
   const pagesBy = (b: number) => W.pageBand.map((band, i) => ({ band, i })).filter((p) => p.band === b).map((p) => p.i)
   const page = (i: number) => () => loadBitmap(`a/s${i}.webp`, { premultiplyAlpha: 'premultiply' }).then((b) => { R.setPage(i, b); cacheIcons(i, b) })
-  const jobs: (() => Promise<unknown>)[] = [
+  // everything visible on the opening Map view loads before the first frame is shown…
+  const firstView: (() => Promise<unknown>)[] = [
     () => loadBitmap('a/ctrl.webp', { premultiplyAlpha: 'none' }).then((b) => R.setCtrl(b)),
-    ...pagesBy(0).map(page),
-    ...used.map(({ L, i }) => () => loadBitmap(`a/${L.small}`, { resizeWidth: 512, resizeHeight: 512, resizeQuality: 'pixelated' }, 512).then((b) => { if (!R.layerLoaded[i]) R.setLayer(i, b) })),
     () => loadBitmap('a/frame.webp', { premultiplyAlpha: 'premultiply' }).then((b) => R.setFrame(b)),
+    ...used.map(({ L, i }) => () => loadBitmap(`a/${L.small}`, { resizeWidth: 512, resizeHeight: 512, resizeQuality: 'pixelated' }, 512).then((b) => { if (!R.layerLoaded[i]) R.setLayer(i, b) })),
+    ...pagesBy(0).map(page),
     ...pagesBy(1).map(page),
+  ]
+  // …the rest streams in afterwards
+  const later: (() => Promise<unknown>)[] = [
+    // buffer the music so it starts instantly on the first tap
+    async () => audio.preloadMusic(),
     ...used.map(({ L, i }) => () => loadBitmap(`a/${L.file}`, {}, 512).then((b) => R.setLayer(i, b))),
     ...pagesBy(2).map(page),
   ]
-  void queue(jobs, 4)
+  let sceneReady = false
+  let fadeIn = 0
+  const reveal = () => {
+    if (sceneReady) return
+    sceneReady = true
+    fadeIn = 1
+    document.body.classList.add('loaded')
+  }
+  void queue(firstView, 6).then(reveal).then(() => queue(later, 4))
+  setTimeout(reveal, 8000) // very slow connections: show what we have
 
   // ------------------------------------------------------------------ resolution
   let scale = Math.min(window.devicePixelRatio || 1, 2)
@@ -226,7 +252,7 @@ async function boot() {
     el.addEventListener('pointerleave', up)
   }
   tap('btnNext', () => G.pressChange(1, teleportMode))
-  tap('btnChat', () => hud.toggleChat())
+  tap('btnChat', () => { arrowSound(); hud.toggleChat() })
   tap('btnMap', () => G.goToMap())
 
   // ------------------------------------------------------------------ multiplayer
@@ -275,6 +301,7 @@ async function boot() {
     mapPanel = n
     mapT = 0
     syncPager()
+    birdSong()
   }
   syncPager()
   tap('mapPrev', () => pagePanel(-1))
@@ -319,7 +346,8 @@ async function boot() {
     const me = G.local
     audio.listenerX = me.x
     audio.listenerZ = me.z
-    if (!warmed && audio.unlocked) {
+    // pre-decode the animal sounds only once the music is playing, so they never delay it
+    if (!warmed && audio.unlocked && audio.musicSettled) {
       warmed = true
       audio.warm([W.audio.spawn, ...W.audio.arrows, ...W.animals.map((a) => a.respawnSound)])
     }
@@ -347,16 +375,20 @@ async function boot() {
         pcx = mapCur.x; pcy = mapCur.y
         phw = cssW / 2 / mapCur.s; phh = cssH / 2 / mapCur.s
       } else {
+        // whole triptych centred with generous white space around it (sides and top/bottom)
         const pb = panels.bounds
         pcx = (pb.x0 + pb.x1) / 2; pcy = (pb.y0 + pb.y1) / 2
-        phw = (pb.x1 - pb.x0) / 2 * 1.02
-        phh = phw / aspect
+        const padX = Math.max(64, cssW * DESK_PAD), padY = Math.max(64, cssH * DESK_PAD)
+        const s = Math.min(Math.max(1, cssW - 2 * padX) / (pb.x1 - pb.x0), Math.max(1, cssH - 2 * padY) / (pb.y1 - pb.y0))
+        phw = cssW / 2 / s
+        phh = cssH / 2 / s
       }
       const k = paintingBlend
       fcx += (pcx - fcx) * k; fcy += (pcy - fcy) * k; fhw += (phw - fhw) * k; fhh += (phh - fhh) * k
     }
     R.cx = fcx; R.cy = fcy; R.hw = fhw; R.hh = fhh
     R.begin()
+    if (!sceneReady) { hud.update(dt, G, R, cssW, cssH, (x) => panels.offAt(x)); requestAnimationFrame(frame); return }
     // each triptych panel: shift the camera by the panel's offset and clip to its frame
     const cw = R.canvas.width, ch = R.canvas.height
     let first = true
@@ -375,6 +407,11 @@ async function boot() {
     R.noClip()
     R.cx = fcx
     R.drawOverlay(panels.borders, panels.pieces)
+    if (fadeIn > 0) {
+      // fade the first frame in from the white loading page
+      fadeIn = Math.max(0, fadeIn - dt / 0.35)
+      R.drawSolid([[R.cx - R.hw, R.cy - R.hh, 2 * R.hw, 0, 0, 2 * R.hh]], 1, 1, 1, fadeIn)
+    }
     const mm = G.local.spectating
     if (mm !== document.body.classList.contains('mapmode')) document.body.classList.toggle('mapmode', mm)
     hud.update(dt, G, R, cssW, cssH, (x) => panels.offAt(x))
