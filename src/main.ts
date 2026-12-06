@@ -279,9 +279,9 @@ async function boot() {
       const q = W.frameOverlay
       const minx = q[0], maxx = q[0] + q[2], miny = q[1], maxy = q[1] + q[5]
       const pcx = (minx + maxx) / 2, pcy = (miny + maxy) / 2
-      let phw = (maxx - minx) / 2 * 1.02, phh = (maxy - miny) / 2 * 1.02
-      if (phw / phh > aspect) phh = phw / aspect
-      else phw = phh * aspect
+      // fit the painting to the screen height (wide paintings run off the sides on narrow screens)
+      const phh = (maxy - miny) / 2 * 1.02
+      const phw = phh * aspect
       const k = paintingBlend
       fcx += (pcx - fcx) * k; fcy += (pcy - fcy) * k; fhw += (phw - fhw) * k; fhh += (phh - fhh) * k
     }

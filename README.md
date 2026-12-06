@@ -18,13 +18,13 @@ npm run build      # static site in dist/
   animal's herd instead (`↑/↓` always do the opposite of the current mode).
 - Each animal keeps its own field of view at half strength (its difference from the default camera
   view is halved), and the zoom (and the camera on a herd jump) moves linearly in 0.14 s.
-- After the last animal comes **Map**: no animal, the camera frames the whole painting, static, to
-  watch it. Cycle again to come back as a wolf.
+- After the last animal comes **Map**: no animal, the camera frames the painting to the screen height,
+  static, to watch it. Cycle again to come back as a wolf.
 - Your animal wanders with its herd (same herd AI as the NPCs) from the first frame and whenever
   you stop giving input for a second.
 - On-screen controls in the Age of Kings style (1px gold border, small hard drop shadow): bottom-right,
   a fixed-width button with your current animal's sprite and name (press it to switch), and a "Chat"
-  button bottom-middle; on phones/tablets only,
+  button (bottom-left on desktop, beside the animal button on touch); on phones/tablets only,
   a minimap-diamond joystick with a gold diamond knob on the left half of the screen. The chat line
   opens bottom-middle, above the on-screen keyboard.
 - The page is exactly `100dvw × 100dvh` with no scrolling or overscroll of any kind.

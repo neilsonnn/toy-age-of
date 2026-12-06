@@ -79,9 +79,14 @@
   #btnNext canvas { flex: none; width: 26px; height: 26px; image-rendering: pixelated; pointer-events: none; }
   #unitName { font: bold 13px Georgia, 'Times New Roman', serif; color: #f2dc94; text-shadow: 1px 1px 0 #000; line-height: 1;
     white-space: nowrap; overflow: hidden; text-overflow: clip; pointer-events: none; }
-  #btnChat { height: 32px; padding: 0 11px 0 9px; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom));
+  #btnChat { height: 32px; padding: 0 11px 0 9px; bottom: calc(18px + env(safe-area-inset-bottom));
     display: inline-flex; align-items: center; gap: 6px; font: bold 13px Georgia, 'Times New Roman', serif; color: #f2dc94; text-shadow: 1px 1px 0 #000; }
   #btnChat svg { width: 16px; height: 16px; }
+  /* desktop: chat bottom-left, its line opens just above it */
+  body:not(.touch) #btnChat { left: calc(18px + env(safe-area-inset-left)); }
+  body:not(.touch) #chat { left: calc(18px + env(safe-area-inset-left)); transform: none; bottom: calc(60px + env(safe-area-inset-bottom)); }
+  /* touch: chat sits bottom-right beside the animal button (joystick owns the bottom-left) */
+  body.touch #btnChat { right: calc(18px + 112px + 8px + env(safe-area-inset-right)); }
   /* chat line, Age of Kings style */
   #chatIn { color: #fff; background: rgba(20,14,6,.78); border: 0; border-radius: 0;
     box-shadow: 0 0 0 1px var(--ink), 0 0 0 3px var(--gold), 0 0 0 4px var(--ink); }
