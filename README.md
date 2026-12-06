@@ -27,7 +27,9 @@ npm run build      # static site in dist/
   you stop giving input for a second.
 - On-screen controls in the Age of Kings style (1px gold border, small hard drop shadow): bottom-right,
   a button with your current animal's sprite and name (press it to switch), and a "Chat" button
-  (bottom-left on desktop; on phones the animal button sits just left of Chat, bottom-right); on phones/tablets only,
+  (bottom-left on desktop; on phones the animal button sits just left of Chat, bottom-right), plus a
+  folded-map button right of Chat while you're an animal — it jumps to the Map view, and the animal
+  button then brings that same animal back; on phones/tablets only,
   a minimap-diamond joystick with a gold diamond knob on the left half of the screen. The chat line
   opens bottom-middle, above the on-screen keyboard.
 - The page is exactly `100dvw × 100dvh` with no scrolling or overscroll of any kind.

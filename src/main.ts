@@ -224,6 +224,7 @@ async function boot() {
   }
   tap('btnNext', () => G.pressChange(1, teleportMode))
   tap('btnChat', () => hud.toggleChat())
+  tap('btnMap', () => G.goToMap())
 
   // ------------------------------------------------------------------ multiplayer
   const toggleOnline = async () => {
@@ -371,10 +372,8 @@ async function boot() {
     R.noClip()
     R.cx = fcx
     R.drawOverlay(panels.borders, panels.pieces)
-    if (isTouch) {
-      const mm = G.local.spectating
-      if (mm !== document.body.classList.contains('mapmode')) document.body.classList.toggle('mapmode', mm)
-    }
+    const mm = G.local.spectating
+    if (mm !== document.body.classList.contains('mapmode')) document.body.classList.toggle('mapmode', mm)
     hud.update(dt, G, R, cssW, cssH, (x) => panels.offAt(x))
     requestAnimationFrame(frame)
   }

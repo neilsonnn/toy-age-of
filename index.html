@@ -83,9 +83,17 @@
   /* bottom bar — desktop: Chat bottom-left, animal bottom-right; phones: ‹ › bottom-left (Map view),
      Chat + animal bottom-right */
   #bar { position: fixed; left: calc(18px + env(safe-area-inset-left)); right: calc(18px + env(safe-area-inset-right));
-    bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: flex-start; gap: 8px;
     pointer-events: none; }
   #bar .cmd { position: static; pointer-events: auto; }
+  /* desktop order: Chat, Map … animal (pushed right) */
+  #btnChat { order: 1; }
+  #btnMap { order: 2; }
+  #btnNext { order: 3; margin-left: auto; }
+  /* Map button: folded-map icon, only while you're an animal */
+  #btnMap { width: 32px; height: 32px; }
+  #btnMap svg { width: 16px; height: 16px; }
+  body.mapmode #btnMap { display: none; }
   body.touch #bar { left: calc(14px + env(safe-area-inset-left)); right: calc(14px + env(safe-area-inset-right));
     bottom: calc(14px + env(safe-area-inset-bottom)); justify-content: flex-start; }
   body.touch #mapPrev { order: 1; }
@@ -93,6 +101,7 @@
   /* animal button left of Chat: Chat stays pinned to the right edge while the animal button sizes to its name */
   body.touch #btnNext { order: 3; margin-left: auto; }
   body.touch #btnChat { order: 4; }
+  body.touch #btnMap { order: 5; }
   /* current animal: portrait left, name right, sized to fit; pressing it switches to the next one */
   #btnNext { width: auto; height: 32px; padding: 0 11px 0 6px;
     display: inline-flex; align-items: center; justify-content: flex-start; gap: 5px; overflow: hidden; }
@@ -129,6 +138,7 @@
     <div id="bar">
       <button id="mapPrev" class="cmd pager" aria-label="Previous panel"><svg width="14" height="20" viewBox="0 0 14 20" fill="none" stroke="#e9d48a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5 3 10l7.5 7.5"/></svg></button>
       <button id="btnChat" class="cmd" aria-label="Chat"><svg viewBox="0 0 24 24" fill="#e9d48a" stroke="#3a2a0c" stroke-width="1.2" stroke-linejoin="round"><path d="M6 4h11.5a2.5 2.5 0 0 1 0 5H17v9a2 2 0 0 1-2 2H5.5a2.5 2.5 0 0 1 0-5H6z"/><path d="M8.5 8.5h6M8.5 11.5h6M8.5 14.5h4" fill="none" stroke="#5a4214"/></svg>Chat</button>
+      <button id="btnMap" class="cmd" aria-label="Map"><svg viewBox="0 0 24 24" stroke="#3a2a0c" stroke-width="1.2" stroke-linejoin="round"><path d="M3 5.5 9 3.5v15l-6 2z" fill="#e9d48a"/><path d="M9 3.5l6 2v15l-6-2z" fill="#c9a24c"/><path d="M15 5.5l6-2v15l-6 2z" fill="#e9d48a"/></svg></button>
       <button id="btnNext" class="cmd" aria-label="Switch animal"><canvas id="iconCur" width="26" height="26"></canvas><svg id="mapIcon" viewBox="0 0 24 24" stroke="#3a2a0c" stroke-width="1.2" stroke-linejoin="round"><path d="M3 5.5 9 3.5v15l-6 2z" fill="#e9d48a"/><path d="M9 3.5l6 2v15l-6-2z" fill="#c9a24c"/><path d="M15 5.5l6-2v15l-6 2z" fill="#e9d48a"/></svg><span id="unitName">Deer</span></button>
       <button id="mapNext" class="cmd pager" aria-label="Next panel"><svg width="14" height="20" viewBox="0 0 14 20" fill="none" stroke="#e9d48a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 2.5 11 10l-7.5 7.5"/></svg></button>
     </div>

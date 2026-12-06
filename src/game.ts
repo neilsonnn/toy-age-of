@@ -477,12 +477,27 @@ export class Game {
   }
 
   /** local player cycles animal; teleport = jump to that animal's herd */
+  /** animal to come back as after the Map button (-1: cycle on as usual) */
+  private mapReturn = -1
+
+  /** Map button: jump straight to the Map view; the animal button then brings this animal back */
+  goToMap() {
+    const a = this.local
+    if (!a.alive || a.spectating) return
+    this.mapReturn = a.animal
+    this.spawnSmoke(a, false)
+    this.setSpectating(a, true)
+    this.hooks.send({ t: 'c', a: SPECTATE, tp: 0, x: a.x, z: a.z })
+  }
+
   localChangeAnimal(delta: number, teleport: boolean) {
     const a = this.local
     if (!a.alive) return
     const slots = ANIMAL_COUNT + 1 // last slot = no animal, watch the painting
     const cur = a.spectating ? SPECTATE : a.animal
-    const next = (cur + delta + slots) % slots
+    let next = (cur + delta + slots) % slots
+    if (a.spectating && this.mapReturn >= 0) next = this.mapReturn
+    this.mapReturn = -1
     if (next === SPECTATE) {
       this.spawnSmoke(a, false)
       this.setSpectating(a, true)
