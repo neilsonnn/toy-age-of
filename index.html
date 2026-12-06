@@ -49,7 +49,7 @@
   #joyZone { position: fixed; left: 0; bottom: 0; width: 50%; height: 70%; pointer-events: auto; touch-action: none; }
   #joyRing, #joyKnob { position: fixed; pointer-events: none; }
   /* minimap-style diamond */
-  #joyRing { width: 96px; height: 96px; left: calc(30px + env(safe-area-inset-left)); bottom: calc(68px + env(safe-area-inset-bottom)); }
+  #joyRing { width: 96px; height: 96px; left: calc(30px + env(safe-area-inset-left)); bottom: calc(30px + env(safe-area-inset-bottom)); }
   #joyRing::before { content: ''; position: absolute; inset: 14px; transform: rotate(45deg); background: var(--stone);
     box-shadow: var(--trim), inset 0 0 0 3px rgba(0,0,0,.35); opacity: .9; }
   #joyRing::after { content: ''; position: absolute; inset: 26px; transform: rotate(45deg); background: rgba(10,8,4,.62);
@@ -57,7 +57,7 @@
   /* gold diamond knob */
   #joyKnob { width: 20px; height: 20px; background: linear-gradient(135deg, #fbefb8 0%, #e0bd62 38%, #b48a32 62%, #6e521c 100%);
     box-shadow: 0 0 0 1px #140e06, inset 1px 1px 0 rgba(255,250,220,.8), inset -1px -1px 0 rgba(60,40,10,.7), 2px 3px 3px rgba(0,0,0,.55);
-    left: calc(78px + env(safe-area-inset-left)); bottom: calc(116px + env(safe-area-inset-bottom)); transform: translate(-50%, 50%) rotate(45deg); z-index: 1; }
+    left: calc(78px + env(safe-area-inset-left)); bottom: calc(78px + env(safe-area-inset-bottom)); transform: translate(-50%, 50%) rotate(45deg); z-index: 1; }
   #joyRing { opacity: .8; transition: opacity .2s; }
   #joyRing.on, #joyKnob.on { left: 0; top: 0; bottom: auto; opacity: 1; transition: none; }
   #joyRing.on { margin: 0; }
@@ -80,17 +80,21 @@
   .cmd.down { box-shadow: inset -1px -1px 0 rgba(255,238,190,.25), inset 1px 1px 0 rgba(0,0,0,.7), 1px 1px 0 rgba(0,0,0,.7); }
   .cmd.down > * { transform: translate(1px, 1px); }
   .cmd svg { filter: drop-shadow(1px 1px 0 #000); }
-  /* bottom bar — desktop: Chat bottom-left, animal bottom-right; phones: one full-width row
-     ‹ Chat Animal › with Chat and the animal button sharing the width */
+  /* bottom bar — desktop: Chat bottom-left, animal bottom-right; phones: ‹ › bottom-left (Map view),
+     Chat + animal bottom-right */
   #bar { position: fixed; left: calc(18px + env(safe-area-inset-left)); right: calc(18px + env(safe-area-inset-right));
     bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 8px;
     pointer-events: none; }
   #bar .cmd { position: static; pointer-events: auto; }
-  body.touch #bar { left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right));
-    bottom: calc(14px + env(safe-area-inset-bottom)); justify-content: stretch; }
-  body.touch #bar #btnChat, body.touch #bar #btnNext { flex: 1 1 0; width: auto; min-width: 0; justify-content: center; }
-  /* current animal: portrait left, name right; pressing it switches to the next one */
-  #btnNext { width: 112px; height: 32px; padding: 0 8px 0 5px;
+  body.touch #bar { left: calc(14px + env(safe-area-inset-left)); right: calc(14px + env(safe-area-inset-right));
+    bottom: calc(14px + env(safe-area-inset-bottom)); justify-content: flex-start; }
+  body.touch #mapPrev { order: 1; }
+  body.touch #mapNext { order: 2; }
+  /* animal button left of Chat: Chat stays pinned to the right edge while the animal button sizes to its name */
+  body.touch #btnNext { order: 3; margin-left: auto; }
+  body.touch #btnChat { order: 4; }
+  /* current animal: portrait left, name right, sized to fit; pressing it switches to the next one */
+  #btnNext { width: auto; height: 32px; padding: 0 11px 0 6px;
     display: inline-flex; align-items: center; justify-content: flex-start; gap: 5px; overflow: hidden; }
   #btnNext canvas { flex: none; width: 26px; height: 26px; image-rendering: pixelated; pointer-events: none; }
   /* Map slot: a gold folded-map icon (same style as the chat scroll) instead of a portrait */
